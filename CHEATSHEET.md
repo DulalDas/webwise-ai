@@ -10,7 +10,7 @@ Test: fetch the URL, search the raw HTML for a sentence you can see. Found = sta
 **While reading**
 - Title, date, headings first. Read the whole section, not the snippet.
 - Tables: keep rows/columns and the unit. Lists: collect until the count stops growing.
-- Prices: currency, tax, location (PIN code), time read. Dates: compute weekdays, write `YYYY-MM-DD`.
+- Prices: currency, tax, location (postcode or ZIP), time read. Dates: compute weekdays, write `YYYY-MM-DD`.
 
 **Stop and ask the human for**
 Login, password, OTP, CAPTCHA, payment, consent, sending as the user, delete/cancel.

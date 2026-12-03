@@ -27,7 +27,7 @@
 - **Confirm before irreversible actions**: purchase, delete, send, post, submit an application, cancel. Show the user the exact details first, unless they already approved that exact action.
 
 ## Secrets
-- Treat passwords, OTPs, API keys, card numbers, Aadhaar/PAN/SSN-style IDs as secrets.
+- Treat passwords, OTPs, API keys, card numbers, national ID numbers (SSN, NI number, Aadhaar, passport numbers) as secrets.
 - Do not store them in notes, logs, screenshots or summaries. Mask them in reports.
 - Do not paste secrets into a chat with a third party or into a page the user did not name.
 - If a secret appears on a page you read, do not repeat it.

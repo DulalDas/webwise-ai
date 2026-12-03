@@ -22,12 +22,12 @@ class Tests(unittest.TestCase):
         md = self.r["markdown"]
         self.assertIn("# Reservation fees", md)
         self.assertIn("**class**", md)
-        self.assertIn("fee = base + gst", md)
+        self.assertIn("fee = base + tax", md)
 
     def test_table(self):
         t = self.r["tables"][0]
-        self.assertEqual(t["headers"], ["Class", "Fee (INR)"])
-        self.assertEqual(t["rows"][1], ["AC 3 Tier", "40"])
+        self.assertEqual(t["headers"], ["Class", "Fee (USD)"])
+        self.assertEqual(t["rows"][1], ["Business", "40"])
         self.assertEqual(t["caption"], "Fees by class")
 
     def test_links_absolute(self):

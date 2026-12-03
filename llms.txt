@@ -23,6 +23,9 @@
 ## Site notes
 - [Index and how to contribute](sites/README.md)
 
+## Docs
+- [FAQ](docs/FAQ.md), [How readable-web works](docs/how-readable-web-works.md), [Roadmap](docs/ROADMAP.md)
+
 ## Evals
 - [evals/README.md](evals/README.md): injection test page and honesty cases for your agent
 

@@ -18,7 +18,7 @@ Some steps belong to the person, not to you. Stop and ask for these:
 - What you will do next once they are done.
 - What you will not do.
 
-Example: "IRCTC is asking for the CAPTCHA on the login page. Please solve it and sign in. I will then open the booking form for Howrah to Delhi on 12 Dec and stop before payment."
+Example: "The rail booking site is asking for a CAPTCHA on the login page. Please solve it and sign in. I will then open the search for London to Paris on 12 Dec and stop before payment."
 
 ## After the handoff
 Re-read the page to confirm the step worked (you are logged in, the code was accepted). Do not assume.

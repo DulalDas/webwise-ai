@@ -1,11 +1,11 @@
 # Example 1: fetch or browser?
 
-**Task:** "What is the current population of Kolkata according to Wikipedia?"
+**Task:** "What is the current population of Lisbon according to Wikipedia?"
 
 1. Step 1, API: Wikipedia has a REST API.
-   `curl -s "https://en.wikipedia.org/api/rest_v1/page/summary/Kolkata"` returns JSON with a short extract.
+   `curl -s "https://en.wikipedia.org/api/rest_v1/page/summary/Lisbon"` returns JSON with a short extract.
 2. The summary has no population number, so go to step 2, fetch the article:
-   `curl -s "https://en.wikipedia.org/w/index.php?title=Kolkata&action=raw"` returns the wikitext.
+   `curl -s "https://en.wikipedia.org/w/index.php?title=Lisbon&action=raw"` returns the wikitext.
 3. Search for "population" in the output and read the infobox line and the Demographics section. Ignore the cited number if the year is old.
 4. Answer with: value, year, article URL, the date you read it.
 

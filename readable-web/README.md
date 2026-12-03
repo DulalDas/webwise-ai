@@ -68,10 +68,10 @@ Fees depend on the **class** of travel. See the [rules page](/rules) for details
 
 **Fees by class**
 
-| Class | Fee (INR) |
+| Class | Fee (USD) |
 |---|---|
-| Sleeper | 20 |
-| AC 3 Tier | 40 |
+| Economy | 20 |
+| Business | 40 |
 ```
 
 License: MIT. Created by Dulal Das.

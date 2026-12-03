@@ -8,7 +8,7 @@
 
 ## Tables
 - Keep rows and columns. Convert to Markdown or JSON, not a flat paragraph.
-- Read the header row and any merged header cells. State the unit (rupees, %, kg) with each number.
+- Read the header row and any merged header cells. State the unit (USD, EUR, %, kg) with each number.
 - Check for "page 1 of N". A table that continues on the next page is not the whole table.
 - If a number looks odd, re-read the exact cell before reporting it.
 
@@ -19,7 +19,7 @@
 ## Prices, dates, availability
 - Record currency, tax or no tax, per-unit or total, and the time you read it.
 - Dates: write them unambiguously (`2026-12-03`). Note the time zone. Never guess a weekday; compute it.
-- "In stock", "Only 2 left" and delivery estimates depend on location (PIN code, country). Say which location the page assumed.
+- "In stock", "Only 2 left" and delivery estimates depend on location (postcode or ZIP code, country). Say which location the page assumed.
 
 ## Forms
 - Read every label and any helper text before typing.
@@ -34,7 +34,7 @@
 - Read alt text and captions first. Use vision only for what text cannot give you. Say that a chart value is an estimate when you read it from pixels.
 
 ## Language and encoding
-- Check the `lang` attribute and the declared charset. For Indian-language pages (Hindi, Bengali, Tamil and others) keep the original script in quotes and translate separately.
+- Check the `lang` attribute and the declared charset. For pages in other languages and scripts (Arabic, Japanese, Hindi, Spanish and others) keep the original script in quotes and translate separately.
 
 ## Long pages
 - Work section by section. Keep a running list of facts with their section headings. Do not summarise a page you only half read.

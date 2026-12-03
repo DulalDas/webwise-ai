@@ -11,15 +11,15 @@ Output (shape):
 [
   {
     "caption": "Fees by class",
-    "headers": ["Class", "Fee (INR)"],
-    "rows": [["Sleeper", "20"], ["AC 3 Tier", "40"]]
+    "headers": ["Class", "Fee (USD)"],
+    "rows": [["Economy", "20"], ["Business", "40"]]
   }
 ]
 ```
 
 Checks before you answer:
 - Does the caption or nearby heading give the unit and date?
-- Is there a footnote under the table ("GST extra")? Read it.
+- Is there a footnote under the table ("tax not included")? Read it.
 - Is the table complete, or does the page say "showing 10 of 48"?
 - Do the row counts match the page?
 

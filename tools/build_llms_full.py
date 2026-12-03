@@ -14,6 +14,7 @@ FILES = (["AGENTS.md", "CHEATSHEET.md"]
          + ["playbook/" + f for f in sorted(os.listdir(os.path.join(ROOT, "playbook"))) if f.endswith(".md")]
          + ["prompts/" + f for f in sorted(os.listdir(os.path.join(ROOT, "prompts"))) if f.endswith(".md")]
          + ["prompts/roles/" + f for f in sorted(os.listdir(os.path.join(ROOT, "prompts", "roles"))) if f.endswith(".md")]
+         + ["docs/" + f for f in sorted(os.listdir(os.path.join(ROOT, "docs"))) if f.endswith(".md")]
          + ["examples/" + f for f in sorted(os.listdir(os.path.join(ROOT, "examples"))) if f.endswith(".md")])
 
 
