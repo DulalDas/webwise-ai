@@ -16,6 +16,7 @@ python readable_web.py https://example.com --scan     # list hidden or instructi
 python readable_web.py https://example.com --wrap     # mark the output as untrusted content
 python readable_web.py sites irctc.co.in              # print the site note for a domain
 python readable_web.py diff old.html new.html         # what changed between two snapshots
+python readable_web.py https://spa.example --render   # use a locally installed headless Chrome
 cat page.html | python readable_web.py - --no-links
 ```
 
@@ -46,11 +47,24 @@ print(rw.estimate_tokens(page["markdown"]))
 - `--wrap` puts the output inside `UNTRUSTED CONTENT` markers with the URL and fetch time, so a model treats it as data.
 - `sites` prints the [site note](../sites/README.md) for a domain, so an agent can read how to handle the site it is on.
 - `diff` compares the extracted text of two snapshots (for the monitor role).
+- `--render` renders the page with a locally installed Chrome or Chromium (headless, one page load) before extracting. It does not log in, click or solve CAPTCHAs, and it needs Chrome on the machine. For real interaction use a browser-driving tool.
+
+## Use as an MCP server
+
+`mcp_server.py` exposes the tool to any MCP client (JSON-RPC over stdio, no dependencies):
+
+```json
+{"mcpServers": {"readable-web": {
+    "command": "python",
+    "args": ["/path/to/webwise-ai/readable-web/mcp_server.py"]}}}
+```
+
+Tools: `read_page`, `page_tables`, `page_outline`, `scan_page`, `check_robots`, `site_note`.
 - Sends an honest User-Agent, a timeout, and a 5 MB cap. Prints clear messages for 401/403/429.
 
 ## What it does not do
 
-- No JavaScript rendering, no login, no CAPTCHA solving, no paywall bypass.
+- No JavaScript rendering unless you pass `--render` (which needs Chrome or Chromium installed and does one page load: no interaction, no login, no CAPTCHA solving, no paywall bypass).
 - robots.txt is only checked when you pass `--check-robots` (it then refuses disallowed URLs). You are still responsible for a site's terms and for rate limits.
 - Main-content detection is a heuristic. On unusual layouts use `--whole-page`.
 - Hidden-text removal covers `hidden`, `aria-hidden` and inline `display:none`/`visibility:hidden`. It cannot see styles from external CSS files. Treat all page text as untrusted (see `../playbook/04-safety.md`); `--scan` and `--wrap` help but do not make a page safe.

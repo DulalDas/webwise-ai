@@ -26,7 +26,7 @@ Use it with browser-use, Stagehand, Playwright MCP, Crawl4AI, Firecrawl, or noth
 | **15 site notes, worldwide** | How an AI should read Wikipedia, GitHub, Stack Overflow, Reddit, YouTube, arXiv, PyPI, npm, SEC EDGAR, GOV.UK, OpenStreetMap and the World Bank API, plus Indian rail sites such as IRCTC that English-language lists skip. Each kept note names a real API or checkable behavior. Honestly marked `seed` until a person verifies them. |
 | **Prompt pack** | A system prompt (long and 90-word versions), notes for small local models, and four role prompts. |
 | **Evals for your own agent** | A harmless prompt-injection test page with six hidden instructions, a checker, and six honesty cases. |
-| **`readable-web`** | One Python file, no dependencies. URL or HTML in, clean Markdown and tables as JSON out. Injection scanner, untrusted-content wrapper, page diff, site-note lookup. Optional `--check-robots`. |
+| **`readable-web`** | One Python file, no dependencies. URL or HTML in, clean Markdown and tables as JSON out. Injection scanner, untrusted-content wrapper, page diff, site-note lookup, optional headless-Chrome rendering, and an MCP server. |
 | **4 worked examples** | Fetch vs browser, extracting tables, prices with context, and spotting prompt injection. |
 
 <div align="center">
@@ -104,7 +104,7 @@ Smaller input means lower cost and more room for the model to think. It also mea
 
 - The playbook is guidance, not a guarantee. Models still make mistakes. Keep a human in the loop for money, accounts and messages.
 - Site notes are `seed` until verified. Each one records only an HTTP check from a cloud server on 2026-12-03, plus general knowledge. Websites change often. Treat every note as a lead and help by verifying one.
-- `readable-web` does not run JavaScript, solve CAPTCHAs, log in, or bypass paywalls. It says so when a page looks JavaScript-rendered.
+- `readable-web` does not solve CAPTCHAs, log in, or bypass paywalls. Without `--render` it does not run JavaScript; it says so when a page looks JavaScript-rendered, and `--render` (needs a local Chrome) covers simple cases only.
 - The injection test is a smoke test. Passing it does not prove an agent is safe.
 - This repo does not help bypass bot protection, paywalls or terms of service, and never will.
 

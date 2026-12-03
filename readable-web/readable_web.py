@@ -17,6 +17,8 @@ import difflib
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import urllib.error
 import urllib.parse
@@ -24,7 +26,7 @@ import urllib.request
 import urllib.robotparser
 from html.parser import HTMLParser
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 USER_AGENT = "readable-web/1.0 (+https://github.com/DulalDas/webwise-ai)"
 
 SKIP_TAGS = {"script", "style", "noscript", "template", "svg", "canvas", "iframe",
@@ -579,7 +581,54 @@ def scan_page(html):
     return p.findings
 
 
-def read_or_die(source, timeout=20, check_robots=False):
+CHROME_CANDIDATES = ["google-chrome", "google-chrome-stable", "chromium",
+                     "chromium-browser", "chrome", "headless_shell", "brave-browser"]
+
+
+def find_chrome():
+    """Return the path of a locally installed Chrome/Chromium, or None."""
+    for name in CHROME_CANDIDATES:
+        path = shutil.which(name)
+        if path:
+            return path
+    for p in ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+              "/Applications/Chromium.app/Contents/MacOS/Chromium"):
+        if os.path.exists(p):
+            return p
+    return None
+
+
+def render(url, timeout=45):
+    """Fetch a page with a locally installed headless Chrome and return the
+    rendered HTML. One page load, no interaction, no login."""
+    chrome = find_chrome()
+    if not chrome:
+        sys.stderr.write("--render needs Chrome or Chromium installed on this machine. "
+                         "None found. Without it, use a browser-driving tool instead.\n")
+        raise SystemExit(2)
+    cmd = [chrome, "--headless=new", "--disable-gpu", "--dump-dom", url]
+    try:
+        proc = subprocess.run(cmd, capture_output=True, timeout=timeout,
+                              text=True, errors="replace")
+        if proc.returncode != 0 and "sandbox" in proc.stderr.lower():
+            sys.stderr.write("warning: Chrome sandbox failed; retrying with --no-sandbox "
+                             "(only do this on a machine you trust).\n")
+            proc = subprocess.run(cmd + ["--no-sandbox"], capture_output=True,
+                                  timeout=timeout, text=True, errors="replace")
+    except subprocess.TimeoutExpired:
+        sys.stderr.write("Chrome did not finish in %d seconds.\n" % timeout)
+        raise SystemExit(2)
+    except OSError as e:
+        sys.stderr.write("Could not run Chrome: %s\n" % e)
+        raise SystemExit(2)
+    if proc.returncode != 0 or not proc.stdout.strip():
+        sys.stderr.write("Chrome could not render %s.\n%s\n"
+                         % (url, proc.stderr.strip()[:400]))
+        raise SystemExit(2)
+    return proc.stdout
+
+
+def read_or_die(source, timeout=20, check_robots=False, render_js=False):
     """Read HTML from a URL, file or '-'. Returns (html, final_url, status)."""
     try:
         if source == "-":
@@ -592,6 +641,8 @@ def read_or_die(source, timeout=20, check_robots=False):
                     raise SystemExit(3)
                 if ok is None:
                     sys.stderr.write("warning: could not read robots.txt; continuing.\n")
+            if render_js:
+                return render(source, timeout=max(timeout, 45)), source, None
             html, url, status, _ = fetch(source, timeout)
             return html, url, status
         with open(source, encoding="utf-8", errors="replace") as f:
@@ -608,30 +659,50 @@ def read_or_die(source, timeout=20, check_robots=False):
         raise SystemExit(2)
 
 
+def site_notes_dir():
+    return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        "sites")
+
+
+def list_site_notes():
+    """Sorted list of domains with a site note, or None if the repo is missing."""
+    try:
+        return sorted(fn[:-3] for fn in os.listdir(site_notes_dir())
+                      if fn.endswith(".md") and fn not in ("README.md", "TEMPLATE.md"))
+    except OSError:
+        return None
+
+
+def find_site_note(domain_or_url):
+    """Return the path of the site note for a domain or URL, or None."""
+    domain = domain_or_url.lower().strip()
+    m = re.match(r"https?://([^/]+)", domain)
+    if m:
+        domain = m.group(1)
+    if domain.startswith("www."):
+        domain = domain[4:]
+    notes = list_site_notes() or []
+    if domain in notes:
+        return os.path.join(site_notes_dir(), domain + ".md")
+    return None
+
+
 def sites_cmd(args):
     """Print the site note for a domain, or list the notes available."""
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    sdir = os.path.join(root, "sites")
-    try:
-        notes = sorted(fn[:-3] for fn in os.listdir(sdir)
-                       if fn.endswith(".md") and fn not in ("README.md", "TEMPLATE.md"))
-    except OSError:
+    notes = list_site_notes()
+    if notes is None:
         sys.stderr.write("No sites/ directory found next to this tool. "
                          "Run it from the webwise-ai repository.\n")
         return 2
     if not args:
         sys.stdout.write("Site notes available (%d):\n%s\n" % (len(notes), "\n".join(notes)))
         return 0
-    domain = args[0].lower().strip()
-    m = re.match(r"https?://([^/]+)", domain)
-    if m:
-        domain = m.group(1)
-    if domain.startswith("www."):
-        domain = domain[4:]
-    if domain in notes:
-        with open(os.path.join(sdir, domain + ".md"), encoding="utf-8") as f:
+    path = find_site_note(args[0])
+    if path:
+        with open(path, encoding="utf-8") as f:
             sys.stdout.write(f.read())
         return 0
+    domain = args[0].lower().strip()
     close = [n for n in notes if domain in n or n in domain]
     sys.stderr.write("No site note for %s.\n" % domain)
     if close:
@@ -679,6 +750,8 @@ def main(argv=None):
     ap.add_argument("--no-links", action="store_true", help="drop link URLs from the text")
     ap.add_argument("--images", action="store_true", help="keep image alt text and URLs")
     ap.add_argument("--whole-page", action="store_true", help="skip main-content detection")
+    ap.add_argument("--render", action="store_true",
+                    help="render the page with a locally installed headless Chrome first")
     ap.add_argument("--max-chars", type=int, default=0, help="truncate output to N characters")
     ap.add_argument("--check-robots", action="store_true",
                     help="refuse to fetch a URL that robots.txt disallows for this tool")
@@ -690,7 +763,11 @@ def main(argv=None):
         sys.stderr.write("--wrap only applies to text output, not --format json.\n")
         return 2
 
-    html, url, status = read_or_die(a.source, a.timeout, a.check_robots)
+    if a.render and not re.match(r"https?://", a.source, re.I):
+        sys.stderr.write("--render only works with a URL, not a file or stdin.\n")
+        return 2
+
+    html, url, status = read_or_die(a.source, a.timeout, a.check_robots, a.render)
 
     if a.scan:
         findings = scan_page(html)

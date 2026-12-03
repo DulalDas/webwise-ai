@@ -27,7 +27,7 @@
 - [evals/README.md](evals/README.md): injection test page and honesty cases for your agent
 
 ## Tool
-- [readable-web](readable-web/README.md): URL or HTML in, clean Markdown/JSON out. Injection scanner, page diff, site-note lookup. Python 3 standard library only.
+- [readable-web](readable-web/README.md): URL or HTML in, clean Markdown/JSON out. Injection scanner, page diff, site-note lookup, MCP server. Python 3 standard library only.
 
 ## Examples
 - [examples/](examples/): 4 worked examples
