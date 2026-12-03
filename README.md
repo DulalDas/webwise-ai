@@ -47,4 +47,4 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md). The most useful thing you can do is ve
 
 ## License
 
-GPL-2.0. See [`LICENSE`](LICENSE).
+MIT. See [`LICENSE`](LICENSE).

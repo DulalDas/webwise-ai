@@ -26,4 +26,4 @@ Keep it short and testable. If you add a failure mode, say the symptom, the caus
 - Run `python -m unittest discover -s readable-web/tests`.
 
 ## License
-By contributing you agree your work is released under GPL-2.0, the same as the repo.
+By contributing you agree your work is released under MIT, the same as the repo.

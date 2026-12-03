@@ -73,4 +73,4 @@ Fees depend on the **class** of travel. See the [rules page](/rules) for details
 | AC 3 Tier | 40 |
 ```
 
-License: GPL-2.0. Created by Dulal Das.
+License: MIT. Created by Dulal Das.
