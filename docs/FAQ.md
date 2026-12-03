@@ -4,7 +4,7 @@
 No. It is a set of plain-text guides, site notes, tests and one small tool. It does not run a browser. Use it alongside a browser driver or crawler.
 
 **Which models does it work with?**
-Any model that can read text. The prompts include notes for ChatGPT, Claude, Gemini and small local models. Nothing is tied to one vendor.
+Any model that can read text. The prompts are model-agnostic, with extra notes for small local models. Nothing is tied to one vendor.
 
 **Why plain text instead of code?**
 Text works in every system prompt, project file and skill format. Code ties you to one language and one framework.

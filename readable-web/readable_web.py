@@ -6,7 +6,7 @@ Created by Dulal Das. License: MIT.
 
 Usage:
     python readable_web.py URL_OR_FILE [--format md|text|json] [--tables-json]
-                           [--links] [--outline] [--max-chars N] [--no-fetch-warn]
+                           [--max-chars N] [--no-fetch-warn]
     cat page.html | python readable_web.py - --format md
 """
 import argparse
@@ -499,8 +499,6 @@ def main(argv=None):
     ap.add_argument("source", help="URL, HTML file path, or - for stdin")
     ap.add_argument("--format", choices=["md", "text", "json"], default="md")
     ap.add_argument("--tables-json", action="store_true", help="print only the tables as JSON")
-    ap.add_argument("--links", action="store_true", help="print only the links as JSON")
-    ap.add_argument("--outline", action="store_true", help="print only the heading outline")
     ap.add_argument("--no-links", action="store_true", help="drop link URLs from the text")
     ap.add_argument("--images", action="store_true", help="keep image alt text and URLs")
     ap.add_argument("--whole-page", action="store_true", help="skip main-content detection")
@@ -546,10 +544,6 @@ def main(argv=None):
 
     if a.tables_json:
         out = json.dumps(res["tables"], ensure_ascii=False, indent=2)
-    elif a.links:
-        out = json.dumps(res["links"], ensure_ascii=False, indent=2)
-    elif a.outline:
-        out = "\n".join("%s%s" % ("  " * (h["level"] - 1), h["text"]) for h in res["outline"])
     else:
         md = res["markdown"]
         if a.max_chars and len(md) > a.max_chars:

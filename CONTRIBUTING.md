@@ -3,7 +3,7 @@
 Thanks for helping. The most useful contributions are small and checked.
 
 ## Add or fix a site note
-1. Copy `sites/TEMPLATE.md` to `sites/<domain>.md` (for example `sites/swiggy.com.md`).
+1. Copy `sites/TEMPLATE.md` to `sites/<domain>.md` (for example `sites/lemonde.fr.md`).
 2. Fill every section. Write what you saw, not what you assume.
 3. Set `status: verified` and `last_verified: YYYY-MM-DD` **only** if you checked the note yourself on that date. Otherwise leave it `seed`.
 4. In "How I checked this", say how: browser, `curl`, API; from which kind of network; what you observed.
@@ -31,7 +31,6 @@ python -m unittest discover -s readable-web/tests
 python -m unittest discover -s evals -p "test_*.py"
 python tools/validate_sites.py
 python tools/check_links.py
-python tools/build_llms_full.py   # regenerate llms-full.txt after editing docs
 ```
 
 ## License

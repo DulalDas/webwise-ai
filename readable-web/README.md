@@ -10,12 +10,12 @@ It does **not** run JavaScript. If a page is rendered by JavaScript, the tool sa
 python readable_web.py https://example.com            # Markdown to stdout
 python readable_web.py https://example.com --format json
 python readable_web.py page.html --tables-json        # tables only, as JSON
-python readable_web.py https://example.com --outline  # headings only
-python readable_web.py https://example.com --links    # links only, absolute URLs
 python readable_web.py https://example.com --max-chars 6000   # cap length for small models
 python readable_web.py https://example.com --check-robots      # refuse if robots.txt disallows it
 cat page.html | python readable_web.py - --no-links
 ```
+
+`--format json` already includes the outline, links and tables, so pipe it through `jq` for just one part: `python readable_web.py URL --format json | jq .links`.
 
 As a library:
 

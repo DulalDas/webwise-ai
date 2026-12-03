@@ -27,5 +27,3 @@ jobs:
         run: python tools/validate_sites.py
       - name: check links
         run: python tools/check_links.py
-      - name: llms-full.txt is up to date
-        run: python tools/build_llms_full.py --check

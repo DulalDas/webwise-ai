@@ -8,7 +8,7 @@
 ![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)
 ![Works with any model](https://img.shields.io/badge/works%20with-any%20model-8b5cf6)
 
-**[Playbook](playbook/01-decision-guide.md)** · **[Site notes](sites/README.md)** · **[Prompts](prompts/system-prompt-generic.md)** · **[Evals](evals/README.md)** · **[readable-web](readable-web/README.md)** · **[Cheatsheet](CHEATSHEET.md)** · **[FAQ](docs/FAQ.md)**
+**[Playbook](playbook/01-decision-guide.md)** · **[Site notes](sites/README.md)** · **[Prompts](prompts/system-prompt-generic.md)** · **[Evals](evals/README.md)** · **[readable-web](readable-web/README.md)** · **[FAQ](docs/FAQ.md)**
 
 </div>
 
@@ -23,11 +23,11 @@ Use it with browser-use, Stagehand, Playwright MCP, Crawl4AI, Firecrawl, or noth
 | | |
 |---|---|
 | **Playbook for any model** | One decision guide (API, fetch, text extraction, browser, screenshot), a reading guide, a failure-mode checklist, safety rules, and a human-handoff protocol. |
-| **47 site notes, worldwide** | How an AI should read GOV.UK, the IRS, EDGAR, arXiv, Amazon, Booking.com, Deutsche Bahn, the BBC, PyPI and more, plus Indian sites such as IRCTC and Flipkart that English-language lists skip. Honestly marked `seed` until a person verifies them. |
-| **Prompt packs** | A system prompt (long and 90-word versions), notes for ChatGPT, Claude, Gemini and small local models, nine task prompts, and five role prompts. |
+| **15 site notes, worldwide** | How an AI should read Wikipedia, GitHub, Stack Overflow, Reddit, YouTube, arXiv, PyPI, npm, SEC EDGAR, GOV.UK, OpenStreetMap and the World Bank API, plus Indian rail sites such as IRCTC that English-language lists skip. Each kept note names a real API or checkable behavior. Honestly marked `seed` until a person verifies them. |
+| **Prompt pack** | A system prompt (long and 90-word versions), notes for small local models, and four role prompts. |
 | **Evals for your own agent** | A harmless prompt-injection test page with six hidden instructions, a checker, and six honesty cases. |
-| **`readable-web`** | One Python file, no dependencies. URL or HTML in, clean Markdown, tables as JSON, outline, links out. Optional `--check-robots`. |
-| **10 worked examples** | Fetch vs browser, tables, infinite scroll, login and CAPTCHA handoff, cookie banners, prices with context, checking claims, prompt injection. |
+| **`readable-web`** | One Python file, no dependencies. URL or HTML in, clean Markdown and tables as JSON out. Optional `--check-robots`. |
+| **4 worked examples** | Fetch vs browser, extracting tables, prices with context, and spotting prompt injection. |
 
 <div align="center">
 <img src="assets/demo.gif" alt="readable-web turning a noisy HTML page into clean Markdown with a table, list and code block" width="760">
@@ -90,15 +90,14 @@ Smaller input means lower cost and more room for the model to think. It also mea
 | Path | What it is |
 |---|---|
 | [`AGENTS.md`](AGENTS.md) | The 8 rules and a routing table. |
-| [`CHEATSHEET.md`](CHEATSHEET.md) | One page you can print or paste. |
 | [`playbook/`](playbook/) | Decision guide, reading pages, failure modes, safety, human handoff. |
-| [`prompts/`](prompts/) | System prompts, per-model notes, task prompts, [role prompts](prompts/roles/README.md). |
-| [`examples/`](examples/) | Ten worked examples. |
+| [`prompts/`](prompts/) | A generic system prompt, local-model notes, [role prompts](prompts/roles/README.md). |
+| [`examples/`](examples/) | Four worked examples. |
 | [`sites/`](sites/README.md) | One note per website, a template and a validator. |
 | [`evals/`](evals/README.md) | Prompt-injection test page and honesty cases. |
 | [`readable-web/`](readable-web/README.md) | The page-to-text tool, with tests. |
-| [`docs/`](docs/) | [FAQ](docs/FAQ.md), [how readable-web works](docs/how-readable-web-works.md), [roadmap](docs/ROADMAP.md). |
-| [`llms.txt`](llms.txt), [`llms-full.txt`](llms-full.txt) | Machine-readable index, and the core text in one file. |
+| [`docs/`](docs/) | [FAQ](docs/FAQ.md). |
+| [`llms.txt`](llms.txt) | Machine-readable index. |
 
 ## Honest limits
 
@@ -115,7 +114,7 @@ Smaller input means lower cost and more room for the model to think. It also mea
 - Security reports: see [SECURITY.md](SECURITY.md).
 - Be kind: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
-CI runs the unit tests (Python 3.9, 3.10 and 3.12), the eval tests, the site-note validator, the link check, and a check that `llms-full.txt` is up to date.
+CI runs the unit tests (Python 3.9, 3.10 and 3.12), the eval tests, the site-note validator and the link check.
 
 ## License
 
