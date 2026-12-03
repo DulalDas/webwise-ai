@@ -17,6 +17,10 @@
 - [Local models](prompts/local-models.md)
 - [Role prompts](prompts/roles/README.md): shopper, form-filler, monitor, safety-reviewer
 
+## Skills and policy
+- [skills/](skills/README.md): the playbook as installable SKILL.md agent skills
+- [policy/safety-policy.json](policy/safety-policy.json): the safety rules in machine-readable form
+
 ## Site notes
 - [Index and how to contribute](sites/README.md)
 

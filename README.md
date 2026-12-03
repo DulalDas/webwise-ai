@@ -25,6 +25,7 @@ Use it with browser-use, Stagehand, Playwright MCP, Crawl4AI, Firecrawl, or noth
 | **Playbook for any model** | One decision guide (API, fetch, text extraction, browser, screenshot), a reading guide, a failure-mode checklist, safety rules, and a human-handoff protocol. |
 | **15 site notes, worldwide** | How an AI should read Wikipedia, GitHub, Stack Overflow, Reddit, YouTube, arXiv, PyPI, npm, SEC EDGAR, GOV.UK, OpenStreetMap and the World Bank API, plus Indian rail sites such as IRCTC that English-language lists skip. Each kept note names a real API or checkable behavior. Honestly marked `seed` until a person verifies them. |
 | **Prompt pack** | A system prompt (long and 90-word versions), notes for small local models, and four role prompts. |
+| **Agent skills + safety policy** | The playbook packaged as installable SKILL.md skills, and the safety rules as machine-readable JSON with a reference checker. |
 | **Evals for your own agent** | A harmless prompt-injection test page with six hidden instructions, a checker, and six honesty cases. |
 | **`readable-web`** | One Python file, no dependencies. URL or HTML in, clean Markdown and tables as JSON out. Injection scanner, untrusted-content wrapper, page diff, site-note lookup, optional headless-Chrome rendering, and an MCP server. |
 | **4 worked examples** | Fetch vs browser, extracting tables, prices with context, and spotting prompt injection. |
@@ -95,6 +96,8 @@ Smaller input means lower cost and more room for the model to think. It also mea
 | [`examples/`](examples/) | Four worked examples. |
 | [`sites/`](sites/README.md) | One note per website, a template and a validator. |
 | [`evals/`](evals/README.md) | Prompt-injection test page and honesty cases. |
+| [`skills/`](skills/README.md) | The playbook as installable SKILL.md agent skills. |
+| [`policy/safety-policy.json`](policy/safety-policy.json) | The safety rules in machine-readable form, with `tools/policy_check.py` as a reference checker. |
 | [`readable-web/`](readable-web/README.md) | The page-to-text tool, with tests. |
 | [`tools/`](tools/) | Validators, the site-index generator, the benchmark and the demo recorder. |
 | [`docs/`](docs/) | [FAQ](docs/FAQ.md). |
