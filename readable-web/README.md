@@ -1,0 +1,76 @@
+# readable-web
+
+Turn a web page into clean text that an AI can read. One file, Python 3.8+, no dependencies.
+
+It does **not** run JavaScript. If a page is rendered by JavaScript, the tool says so and you should use a browser step (see `../playbook/01-decision-guide.md`).
+
+## Use
+
+```bash
+python readable_web.py https://example.com            # Markdown to stdout
+python readable_web.py https://example.com --format json
+python readable_web.py page.html --tables-json        # tables only, as JSON
+python readable_web.py https://example.com --outline  # headings only
+python readable_web.py https://example.com --links    # links only, absolute URLs
+python readable_web.py https://example.com --max-chars 6000   # cap length for small models
+cat page.html | python readable_web.py - --no-links
+```
+
+As a library:
+
+```python
+import readable_web as rw
+html, final_url, status, ctype = rw.fetch("https://example.com")
+page = rw.extract(html, final_url)
+print(page["markdown"])      # clean Markdown
+print(page["tables"])        # list of {caption, headers, rows}
+print(page["outline"])       # headings
+print(page["links"])         # absolute links
+print(rw.estimate_tokens(page["markdown"]))
+```
+
+## What it does
+
+- Removes scripts, styles, navigation, footers, sidebars, cookie banners and hidden elements.
+- Finds the main content (`<main>`, `<article>` or the best text block).
+- Keeps headings, paragraphs, lists (nested), code blocks, quotes, bold/italic, links and tables (with captions and merged cells).
+- Reports title, language, canonical URL, description, publish date if present.
+- Gives a rough token count (about 4 characters per token).
+- Warns on stderr when the page looks JavaScript-rendered, empty, or behind a CAPTCHA.
+- Sends an honest User-Agent, a timeout, and a 5 MB cap. Prints clear messages for 401/403/429.
+
+## What it does not do
+
+- No JavaScript rendering, no login, no CAPTCHA solving, no paywall bypass.
+- No robots.txt check: **you** are responsible for respecting a site's rules and rate limits.
+- Main-content detection is a heuristic. On unusual layouts use `--whole-page`.
+- Hidden-text removal covers `hidden`, `aria-hidden` and inline `display:none`/`visibility:hidden`. It cannot see styles from external CSS files. Treat all page text as untrusted (see `../playbook/04-safety.md`).
+
+- Layout-heavy tables (for example Wikipedia infoboxes) come out noisy. Table JSON is plain text without link markup.
+
+## Tests
+
+```bash
+python -m unittest discover -s tests
+```
+
+## Example
+
+`examples/sample.html` goes in, this comes out:
+
+```
+# Reservation fees
+
+Fees depend on the **class** of travel. See the [rules page](/rules) for details. ...
+
+## Fee table
+
+**Fees by class**
+
+| Class | Fee (INR) |
+|---|---|
+| Sleeper | 20 |
+| AC 3 Tier | 40 |
+```
+
+License: GPL-2.0. Created by Dulal Das.

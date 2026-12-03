@@ -1,0 +1,14 @@
+[project]
+name = "readable-web"
+version = "1.0.0"
+description = "Turn any web page into clean, AI-readable Markdown or JSON. Standard library only."
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "GPL-2.0-only" }
+authors = [{ name = "Dulal Das" }]
+
+[project.scripts]
+readable-web = "readable_web:main"
+
+[tool.setuptools]
+py-modules = ["readable_web"]

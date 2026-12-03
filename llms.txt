@@ -1,0 +1,27 @@
+# webwise-ai
+
+> A model-agnostic playbook, per-site notes and a zero-dependency tool that help any AI use browsers and read web content correctly. Created by Dulal Das.
+
+## Start here
+- [AGENTS.md](AGENTS.md): the 8 rules and a routing table
+
+## Playbook
+- [Decision guide](playbook/01-decision-guide.md): API vs fetch vs browser
+- [Reading pages](playbook/02-reading-pages.md): tables, PDFs, forms, lists, dates
+- [Failure modes](playbook/03-failure-modes.md): checklist of what goes wrong and the fix
+- [Safety](playbook/04-safety.md): prompt injection and secrets
+- [Human handoff](playbook/05-human-handoff.md): logins, CAPTCHAs, payments
+
+## Prompts
+- [Generic system prompt](prompts/system-prompt-generic.md)
+- [ChatGPT](prompts/chatgpt.md), [Claude](prompts/claude.md), [Gemini](prompts/gemini.md), [Local models](prompts/local-models.md)
+- [Task prompts](prompts/task-prompts.md)
+
+## Site notes
+- [Index and how to contribute](sites/README.md)
+
+## Tool
+- [readable-web](readable-web/README.md): URL or HTML in, clean Markdown/JSON out. Python 3 standard library only.
+
+## Examples
+- [examples/](examples/)
