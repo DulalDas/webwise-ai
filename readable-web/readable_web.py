@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """readable-web: turn a web page into clean, AI-readable text.
 
-Python 3.8+, standard library only.
+Python 3.9+, standard library only.
 Created by Dulal Das. License: MIT.
 
 Usage:

@@ -1,6 +1,6 @@
 # readable-web
 
-Turn a web page into clean text that an AI can read. One file, Python 3.8+, no dependencies.
+Turn a web page into clean text that an AI can read. One file, Python 3.9+, no dependencies.
 
 It does **not** run JavaScript. If a page is rendered by JavaScript, the tool says so and you should use a browser step (see `../playbook/01-decision-guide.md`).
 

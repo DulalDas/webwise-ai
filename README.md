@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/DulalDas/webwise-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/DulalDas/webwise-ai/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Python 3.8+](https://img.shields.io/badge/python-3.8%2B-blue)
+![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue)
 ![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)
 
 **Teach any AI to use the web properly.** A plain-text playbook, per-site notes and a small tool that turns web pages into clean text. Works with ChatGPT, Claude, Gemini, local models and any agent framework. No install needed for the playbook.

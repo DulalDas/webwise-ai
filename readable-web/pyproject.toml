@@ -3,7 +3,7 @@ name = "readable-web"
 version = "1.0.0"
 description = "Turn any web page into clean, AI-readable Markdown or JSON. Standard library only."
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.9"
 license = { text = "MIT" }
 authors = [{ name = "Dulal Das" }]
 
