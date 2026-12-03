@@ -1,0 +1,23 @@
+name: Site note check
+
+# Report-only re-check of the URLs in the site notes. Runs monthly; a failing
+# URL is a lead for a pull request, not a build failure.
+
+on:
+  schedule:
+    - cron: "0 6 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: re-check site note URLs
+        run: python tools/check_site_notes.py

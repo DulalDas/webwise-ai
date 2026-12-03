@@ -1,0 +1,36 @@
+name: Site notes pages
+
+# Builds the static site-notes browser and deploys it to GitHub Pages.
+# Prepared for the public flip: until the repository is public and Pages is
+# enabled, run it manually with workflow_dispatch to preview the artifact.
+# After the flip, uncomment the push trigger.
+
+on:
+  workflow_dispatch:
+  # push:
+  #   branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: build the static site
+        run: python tools/build_site_pages.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs-site/build
+      - id: deployment
+        uses: actions/deploy-pages@v4

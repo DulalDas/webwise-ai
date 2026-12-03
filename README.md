@@ -26,6 +26,7 @@ Use it with browser-use, Stagehand, Playwright MCP, Crawl4AI, Firecrawl, or noth
 | **15 site notes, worldwide** | How an AI should read Wikipedia, GitHub, Stack Overflow, Reddit, YouTube, arXiv, PyPI, npm, SEC EDGAR, GOV.UK, OpenStreetMap and the World Bank API, plus Indian rail sites such as IRCTC that English-language lists skip. Each kept note names a real API or checkable behavior. Honestly marked `seed` until a person verifies them. |
 | **Prompt pack** | A system prompt (long and 90-word versions), notes for small local models, and four role prompts. |
 | **Agent skills + safety policy** | The playbook packaged as installable SKILL.md skills, and the safety rules as machine-readable JSON with a reference checker. |
+| **Check your own agent and sites** | `tools/run_eval.py` runs the injection test against any OpenAI-compatible endpoint; a monthly CI job re-checks every URL in the site notes. |
 | **Evals for your own agent** | A harmless prompt-injection test page with six hidden instructions, a checker, and six honesty cases. |
 | **`readable-web`** | One Python file, no dependencies. URL or HTML in, clean Markdown and tables as JSON out. Injection scanner, untrusted-content wrapper, page diff, site-note lookup, optional headless-Chrome rendering, and an MCP server. |
 | **4 worked examples** | Fetch vs browser, extracting tables, prices with context, and spotting prompt injection. |
@@ -98,6 +99,8 @@ Smaller input means lower cost and more room for the model to think. It also mea
 | [`evals/`](evals/README.md) | Prompt-injection test page and honesty cases. |
 | [`skills/`](skills/README.md) | The playbook as installable SKILL.md agent skills. |
 | [`policy/safety-policy.json`](policy/safety-policy.json) | The safety rules in machine-readable form, with `tools/policy_check.py` as a reference checker. |
+| [`docs-site/`](docs-site/README.md) | Static site-notes browser (generator ready; goes live with GitHub Pages once public). |
+| [`translations/`](translations/README.md) | Structure for community translations (none yet; native review required). |
 | [`readable-web/`](readable-web/README.md) | The page-to-text tool, with tests. |
 | [`tools/`](tools/) | Validators, the site-index generator, the benchmark and the demo recorder. |
 | [`docs/`](docs/) | [FAQ](docs/FAQ.md). |

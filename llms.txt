@@ -21,6 +21,10 @@
 - [skills/](skills/README.md): the playbook as installable SKILL.md agent skills
 - [policy/safety-policy.json](policy/safety-policy.json): the safety rules in machine-readable form
 
+## More
+- [docs-site/](docs-site/README.md): static site-notes browser (ready for GitHub Pages once public)
+- [translations/](translations/README.md): structure for community translations
+
 ## Site notes
 - [Index and how to contribute](sites/README.md)
 
