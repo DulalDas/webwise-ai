@@ -25,3 +25,5 @@ A worldwide collection: global platforms, US, UK and EU services, and a growing 
 | [Indian Railways enquiry (NTES)](enquiry.indianrail.gov.in.md) | travel | IN | no | no |
 
 See [CONTRIBUTING.md](../CONTRIBUTING.md) for how to add a site. Run `python tools/validate_sites.py` before you send it.
+
+`index.json` is the machine-readable index of these notes (regenerate it with `python tools/build_site_index.py`), and `python readable-web/readable_web.py sites <domain>` prints the note for a domain.

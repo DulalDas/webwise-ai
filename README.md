@@ -26,7 +26,7 @@ Use it with browser-use, Stagehand, Playwright MCP, Crawl4AI, Firecrawl, or noth
 | **15 site notes, worldwide** | How an AI should read Wikipedia, GitHub, Stack Overflow, Reddit, YouTube, arXiv, PyPI, npm, SEC EDGAR, GOV.UK, OpenStreetMap and the World Bank API, plus Indian rail sites such as IRCTC that English-language lists skip. Each kept note names a real API or checkable behavior. Honestly marked `seed` until a person verifies them. |
 | **Prompt pack** | A system prompt (long and 90-word versions), notes for small local models, and four role prompts. |
 | **Evals for your own agent** | A harmless prompt-injection test page with six hidden instructions, a checker, and six honesty cases. |
-| **`readable-web`** | One Python file, no dependencies. URL or HTML in, clean Markdown and tables as JSON out. Optional `--check-robots`. |
+| **`readable-web`** | One Python file, no dependencies. URL or HTML in, clean Markdown and tables as JSON out. Injection scanner, untrusted-content wrapper, page diff, site-note lookup. Optional `--check-robots`. |
 | **4 worked examples** | Fetch vs browser, extracting tables, prices with context, and spotting prompt injection. |
 
 <div align="center">
@@ -96,6 +96,7 @@ Smaller input means lower cost and more room for the model to think. It also mea
 | [`sites/`](sites/README.md) | One note per website, a template and a validator. |
 | [`evals/`](evals/README.md) | Prompt-injection test page and honesty cases. |
 | [`readable-web/`](readable-web/README.md) | The page-to-text tool, with tests. |
+| [`tools/`](tools/) | Validators, the site-index generator, the benchmark and the demo recorder. |
 | [`docs/`](docs/) | [FAQ](docs/FAQ.md). |
 | [`llms.txt`](llms.txt) | Machine-readable index. |
 
@@ -114,7 +115,7 @@ Smaller input means lower cost and more room for the model to think. It also mea
 - Security reports: see [SECURITY.md](SECURITY.md).
 - Be kind: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
-CI runs the unit tests (Python 3.9, 3.10 and 3.12), the eval tests, the site-note validator and the link check.
+CI runs the unit tests (Python 3.9, 3.10 and 3.12), the eval tests, the site-note validator, the link check, and a check that `sites/index.json` is up to date.
 
 ## License
 

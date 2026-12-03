@@ -12,6 +12,10 @@ python readable_web.py https://example.com --format json
 python readable_web.py page.html --tables-json        # tables only, as JSON
 python readable_web.py https://example.com --max-chars 6000   # cap length for small models
 python readable_web.py https://example.com --check-robots      # refuse if robots.txt disallows it
+python readable_web.py https://example.com --scan     # list hidden or instruction-like text
+python readable_web.py https://example.com --wrap     # mark the output as untrusted content
+python readable_web.py sites irctc.co.in              # print the site note for a domain
+python readable_web.py diff old.html new.html         # what changed between two snapshots
 cat page.html | python readable_web.py - --no-links
 ```
 
@@ -38,6 +42,10 @@ print(rw.estimate_tokens(page["markdown"]))
 - Reports title, language, canonical URL, description, publish date if present.
 - Gives a rough token count (about 4 characters per token).
 - Warns on stderr when the page looks JavaScript-rendered, empty, or behind a CAPTCHA.
+- `--scan` lists hidden text, HTML comments, and instruction-like phrases with where they were found. It is a heuristic: it catches common injection tricks and has both false positives and false negatives. It is not a security filter.
+- `--wrap` puts the output inside `UNTRUSTED CONTENT` markers with the URL and fetch time, so a model treats it as data.
+- `sites` prints the [site note](../sites/README.md) for a domain, so an agent can read how to handle the site it is on.
+- `diff` compares the extracted text of two snapshots (for the monitor role).
 - Sends an honest User-Agent, a timeout, and a 5 MB cap. Prints clear messages for 401/403/429.
 
 ## What it does not do
@@ -45,7 +53,7 @@ print(rw.estimate_tokens(page["markdown"]))
 - No JavaScript rendering, no login, no CAPTCHA solving, no paywall bypass.
 - robots.txt is only checked when you pass `--check-robots` (it then refuses disallowed URLs). You are still responsible for a site's terms and for rate limits.
 - Main-content detection is a heuristic. On unusual layouts use `--whole-page`.
-- Hidden-text removal covers `hidden`, `aria-hidden` and inline `display:none`/`visibility:hidden`. It cannot see styles from external CSS files. Treat all page text as untrusted (see `../playbook/04-safety.md`).
+- Hidden-text removal covers `hidden`, `aria-hidden` and inline `display:none`/`visibility:hidden`. It cannot see styles from external CSS files. Treat all page text as untrusted (see `../playbook/04-safety.md`); `--scan` and `--wrap` help but do not make a page safe.
 
 - Layout-heavy tables (for example Wikipedia infoboxes) come out noisy. Table JSON is plain text without link markup.
 

@@ -27,3 +27,5 @@ jobs:
         run: python tools/validate_sites.py
       - name: check links
         run: python tools/check_links.py
+      - name: site index is up to date
+        run: python tools/build_site_index.py --check

@@ -31,6 +31,7 @@ python -m unittest discover -s readable-web/tests
 python -m unittest discover -s evals -p "test_*.py"
 python tools/validate_sites.py
 python tools/check_links.py
+python tools/build_site_index.py   # regenerate sites/index.json after adding or editing a note
 ```
 
 ## License

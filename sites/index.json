@@ -1,0 +1,155 @@
+{
+  "count": 15,
+  "notes": {
+    "api.worldbank.org": {
+      "category": "reference",
+      "country": "global",
+      "has_api": "yes",
+      "last_verified": "2026-12-03",
+      "name": "World Bank Open Data API",
+      "needs_login": "no",
+      "path": "sites/api.worldbank.org.md",
+      "status": "seed"
+    },
+    "arxiv.org": {
+      "category": "reference",
+      "country": "global",
+      "has_api": "yes",
+      "last_verified": "2026-12-03",
+      "name": "arXiv",
+      "needs_login": "no",
+      "path": "sites/arxiv.org.md",
+      "status": "seed"
+    },
+    "enquiry.indianrail.gov.in": {
+      "category": "travel",
+      "country": "IN",
+      "has_api": "no",
+      "last_verified": "2026-12-03",
+      "name": "Indian Railways enquiry (NTES)",
+      "needs_login": "no",
+      "path": "sites/enquiry.indianrail.gov.in.md",
+      "status": "seed"
+    },
+    "github.com": {
+      "category": "developer",
+      "country": "global",
+      "has_api": "yes",
+      "last_verified": "2026-12-03",
+      "name": "GitHub",
+      "needs_login": "partly",
+      "path": "sites/github.com.md",
+      "status": "seed"
+    },
+    "gov.uk": {
+      "category": "government",
+      "country": "GB",
+      "has_api": "yes",
+      "last_verified": "2026-12-03",
+      "name": "GOV.UK",
+      "needs_login": "no",
+      "path": "sites/gov.uk.md",
+      "status": "seed"
+    },
+    "irctc.co.in": {
+      "category": "travel",
+      "country": "IN",
+      "has_api": "no",
+      "last_verified": "2026-12-03",
+      "name": "IRCTC",
+      "needs_login": "yes",
+      "path": "sites/irctc.co.in.md",
+      "status": "seed"
+    },
+    "news.ycombinator.com": {
+      "category": "news",
+      "country": "global",
+      "has_api": "yes",
+      "last_verified": "2026-12-03",
+      "name": "Hacker News",
+      "needs_login": "no",
+      "path": "sites/news.ycombinator.com.md",
+      "status": "seed"
+    },
+    "nominatim.openstreetmap.org": {
+      "category": "maps",
+      "country": "global",
+      "has_api": "yes",
+      "last_verified": "2026-12-03",
+      "name": "OpenStreetMap Nominatim",
+      "needs_login": "no",
+      "path": "sites/nominatim.openstreetmap.org.md",
+      "status": "seed"
+    },
+    "npmjs.com": {
+      "category": "developer",
+      "country": "global",
+      "has_api": "yes",
+      "last_verified": "2026-12-03",
+      "name": "npm registry",
+      "needs_login": "no",
+      "path": "sites/npmjs.com.md",
+      "status": "seed"
+    },
+    "pypi.org": {
+      "category": "developer",
+      "country": "global",
+      "has_api": "yes",
+      "last_verified": "2026-12-03",
+      "name": "PyPI",
+      "needs_login": "no",
+      "path": "sites/pypi.org.md",
+      "status": "seed"
+    },
+    "reddit.com": {
+      "category": "social",
+      "country": "global",
+      "has_api": "partly",
+      "last_verified": "2026-12-03",
+      "name": "Reddit",
+      "needs_login": "partly",
+      "path": "sites/reddit.com.md",
+      "status": "seed"
+    },
+    "sec.gov": {
+      "category": "finance",
+      "country": "US",
+      "has_api": "yes",
+      "last_verified": "2026-12-03",
+      "name": "SEC EDGAR",
+      "needs_login": "no",
+      "path": "sites/sec.gov.md",
+      "status": "seed"
+    },
+    "stackoverflow.com": {
+      "category": "developer",
+      "country": "global",
+      "has_api": "yes",
+      "last_verified": "2026-12-03",
+      "name": "Stack Overflow",
+      "needs_login": "no",
+      "path": "sites/stackoverflow.com.md",
+      "status": "seed"
+    },
+    "wikipedia.org": {
+      "category": "reference",
+      "country": "global",
+      "has_api": "yes",
+      "last_verified": "2026-12-03",
+      "name": "Wikipedia",
+      "needs_login": "no",
+      "path": "sites/wikipedia.org.md",
+      "status": "seed"
+    },
+    "youtube.com": {
+      "category": "social",
+      "country": "global",
+      "has_api": "partly",
+      "last_verified": "2026-12-03",
+      "name": "YouTube",
+      "needs_login": "no",
+      "path": "sites/youtube.com.md",
+      "status": "seed"
+    }
+  }
+}
