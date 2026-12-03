@@ -13,3 +13,6 @@ description: Core rules for using the web as an AI agent - pick the cheapest met
 6. **Verify, do not assume.** After every action that changes state (submit, add to cart, send), read the page again and confirm the result. Report what you saw, not what you hoped for.
 7. **Say what you could not read.** Paywalls, blocked pages, truncated lists and failed loads must be reported, not papered over.
 8. **Cite the URL.** Every fact you pass on comes with the page it came from and the time you read it.
+
+---
+Created by [Dulal Das](https://www.facebook.com/share/1CJkZsQtna/).

@@ -21,3 +21,6 @@ description: Read a single web page well - get clean text, tables and outlines, 
 ## Report honestly
 
 Say when a page is paywalled, blocked, truncated or failed to load. Cite the URL and the time you read it. Never fill a gap with a guess and present it as read.
+
+---
+Created by [Dulal Das](https://www.facebook.com/share/1CJkZsQtna/).

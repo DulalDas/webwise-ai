@@ -22,3 +22,6 @@ Some steps belong to the human. Trying to do them anyway breaks trust and often 
 2. Say exactly what the page is asking for and why it needs the human.
 3. Get the page ready so the human's part is one action (form filled up to the pay button, login page open).
 4. When the human finishes, re-read the page and verify the result before continuing.
+
+---
+Created by [Dulal Das](https://www.facebook.com/share/1CJkZsQtna/).
