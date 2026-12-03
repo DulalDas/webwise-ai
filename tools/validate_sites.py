@@ -39,6 +39,11 @@ def main():
         if problems:
             bad += 1
             print("FAIL %s: %s" % (fn, "; ".join(problems)))
+    index = open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()
+    for fn in sorted(os.listdir(ROOT)):
+        if fn.endswith(".md") and fn not in ("README.md", "TEMPLATE.md") and "(%s)" % fn not in index:
+            bad += 1
+            print("FAIL %s: not listed in sites/README.md index" % fn)
     print("OK" if not bad else "%d file(s) with problems" % bad)
     return 1 if bad else 0
 

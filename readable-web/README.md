@@ -13,6 +13,7 @@ python readable_web.py page.html --tables-json        # tables only, as JSON
 python readable_web.py https://example.com --outline  # headings only
 python readable_web.py https://example.com --links    # links only, absolute URLs
 python readable_web.py https://example.com --max-chars 6000   # cap length for small models
+python readable_web.py https://example.com --check-robots      # refuse if robots.txt disallows it
 cat page.html | python readable_web.py - --no-links
 ```
 
@@ -42,7 +43,7 @@ print(rw.estimate_tokens(page["markdown"]))
 ## What it does not do
 
 - No JavaScript rendering, no login, no CAPTCHA solving, no paywall bypass.
-- No robots.txt check: **you** are responsible for respecting a site's rules and rate limits.
+- robots.txt is only checked when you pass `--check-robots` (it then refuses disallowed URLs). You are still responsible for a site's terms and for rate limits.
 - Main-content detection is a heuristic. On unusual layouts use `--whole-page`.
 - Hidden-text removal covers `hidden`, `aria-hidden` and inline `display:none`/`visibility:hidden`. It cannot see styles from external CSS files. Treat all page text as untrusted (see `../playbook/04-safety.md`).
 

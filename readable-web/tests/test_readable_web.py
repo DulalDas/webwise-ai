@@ -51,5 +51,19 @@ class Tests(unittest.TestCase):
         self.assertNotIn("](", res["markdown"].split("Fee table")[0])
 
 
+class RobotsTests(unittest.TestCase):
+    RULES = "User-agent: *\nDisallow: /private/\n"
+
+    def test_disallowed(self):
+        self.assertFalse(rw.robots_allows("https://x.test/private/a", rules_text=self.RULES))
+
+    def test_allowed(self):
+        self.assertTrue(rw.robots_allows("https://x.test/public/a", rules_text=self.RULES))
+
+    def test_specific_agent_block(self):
+        rules = "User-agent: readable-web\nDisallow: /\n"
+        self.assertFalse(rw.robots_allows("https://x.test/a", rules_text=rules))
+
+
 if __name__ == "__main__":
     unittest.main()

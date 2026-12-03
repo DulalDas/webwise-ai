@@ -4,6 +4,8 @@
 
 ## Start here
 - [AGENTS.md](AGENTS.md): the 8 rules and a routing table
+- [CHEATSHEET.md](CHEATSHEET.md): one page summary
+- [llms-full.txt](llms-full.txt): the whole playbook, prompts and cheatsheet in one file
 
 ## Playbook
 - [Decision guide](playbook/01-decision-guide.md): API vs fetch vs browser
@@ -16,12 +18,16 @@
 - [Generic system prompt](prompts/system-prompt-generic.md)
 - [ChatGPT](prompts/chatgpt.md), [Claude](prompts/claude.md), [Gemini](prompts/gemini.md), [Local models](prompts/local-models.md)
 - [Task prompts](prompts/task-prompts.md)
+- [Role prompts](prompts/roles/README.md): researcher, shopper, form-filler, monitor, safety-reviewer
 
 ## Site notes
 - [Index and how to contribute](sites/README.md)
+
+## Evals
+- [evals/README.md](evals/README.md): injection test page and honesty cases for your agent
 
 ## Tool
 - [readable-web](readable-web/README.md): URL or HTML in, clean Markdown/JSON out. Python 3 standard library only.
 
 ## Examples
-- [examples/](examples/)
+- [examples/](examples/): 10 worked examples

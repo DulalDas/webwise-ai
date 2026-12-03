@@ -16,6 +16,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+import urllib.robotparser
 from html.parser import HTMLParser
 
 __version__ = "1.0.0"
@@ -450,6 +451,32 @@ def fetch(url, timeout=20):
         return text, resp.geturl(), resp.status, ctype
 
 
+def robots_allows(url, user_agent=USER_AGENT, rules_text=None, timeout=10):
+    """Return True/False if robots.txt allows fetching url, or None if it cannot be read.
+
+    Pass rules_text to test offline. A missing robots.txt (404) means allowed.
+    """
+    rp = urllib.robotparser.RobotFileParser()
+    if rules_text is not None:
+        rp.parse(rules_text.splitlines())
+    else:
+        parts = urllib.parse.urlsplit(url)
+        robots_url = "%s://%s/robots.txt" % (parts.scheme, parts.netloc)
+        try:
+            req = urllib.request.Request(robots_url, headers={"User-Agent": user_agent})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                rp.parse(resp.read(500_000).decode("utf-8", errors="replace").splitlines())
+        except urllib.error.HTTPError as e:
+            if e.code in (404, 410):
+                return True
+            if e.code in (401, 403):
+                return False
+            return None
+        except (urllib.error.URLError, OSError):
+            return None
+    return rp.can_fetch(user_agent, url)
+
+
 def warnings_for(html, result):
     w = []
     words = len(result["markdown"].split())
@@ -478,6 +505,8 @@ def main(argv=None):
     ap.add_argument("--images", action="store_true", help="keep image alt text and URLs")
     ap.add_argument("--whole-page", action="store_true", help="skip main-content detection")
     ap.add_argument("--max-chars", type=int, default=0, help="truncate output to N characters")
+    ap.add_argument("--check-robots", action="store_true",
+                    help="refuse to fetch a URL that robots.txt disallows for this tool")
     ap.add_argument("--timeout", type=int, default=20)
     ap.add_argument("--version", action="version", version=__version__)
     a = ap.parse_args(argv)
@@ -488,6 +517,13 @@ def main(argv=None):
         if a.source == "-":
             html = sys.stdin.read()
         elif re.match(r"https?://", a.source, re.I):
+            if a.check_robots:
+                ok = robots_allows(a.source)
+                if ok is False:
+                    sys.stderr.write("robots.txt disallows this URL for this tool. Not fetched.\n")
+                    return 3
+                if ok is None:
+                    sys.stderr.write("warning: could not read robots.txt; continuing.\n")
             html, url, status, _ = fetch(a.source, a.timeout)
         else:
             with open(a.source, encoding="utf-8", errors="replace") as f:
