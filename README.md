@@ -6,9 +6,10 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue)
 ![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)
+![Page card schema](https://img.shields.io/badge/page%20card-schema%201.0-8b5cf6)
 ![Works with any model](https://img.shields.io/badge/works%20with-any%20model-8b5cf6)
 
-**[Playbook](playbook/01-decision-guide.md)** · **[Site notes](sites/README.md)** · **[Prompts](prompts/system-prompt-generic.md)** · **[Evals](evals/README.md)** · **[readable-web](readable-web/README.md)** · **[FAQ](docs/FAQ.md)**
+**[Playbook](playbook/01-decision-guide.md)** · **[Site notes](sites/README.md)** · **[Page card](schema/page-card.schema.json)** · **[Prompts](prompts/system-prompt-generic.md)** · **[Evals](evals/README.md)** · **[readable-web](readable-web/README.md)** · **[FAQ](docs/FAQ.md)** · **[Changelog](CHANGELOG.md)**
 
 </div>
 
@@ -18,23 +19,35 @@
 
 Use it with browser-use, Stagehand, Playwright MCP, Crawl4AI, Firecrawl, or nothing at all.
 
+<div align="center">
+<img src="assets/demo.gif" alt="A real run of readable-web: a page becomes clean Markdown, the scanner flags a hidden instruction with a severity, and a form is described field by field" width="760">
+<br><sub>A real run, recorded from this repository: read a page, scan a page built to attack an agent, then read a form before typing into it. Regenerate it with <code>python tools/make_demo_gif.py</code>.</sub>
+</div>
+
+## What's new in 2.0
+
+- **The page card.** `--format json` returns one versioned object instead of a loose bag of fields: metadata, size in tokens, outline, tables, forms, an audited link list, hazard findings with severities, and the text. The contract lives in [`schema/page-card.schema.json`](schema/page-card.schema.json) and CI fails if the code drifts from it.
+- **Forms as data.** `--forms` tells an agent what a form asks for before it types: every field's label, type, required flag, options, plus `has_password` and `payment_hint`. This is the difference between "fill the checkout" and "stop, a human approves the card".
+- **Link audit.** `--links-json` separates internal from external links and flags punycode and non-ASCII hosts, `user@host` URLs, bare IP hosts, non-HTTP schemes, and link text that names a different domain from the one it points at.
+- **Scanner v2.** Findings carry a severity. It now catches the `hidden` attribute, `opacity:0`, `font-size:0`, off-screen text, text hidden by the page's own stylesheet, zero-width and bidi characters, encoded-looking blobs, and instructions in `meta` content.
+- **Stylesheet-hidden text is dropped from the extracted text**, not only reported, so text a page hides from people stops reaching the model as content.
+- **`--budget` and `--chunk`** for context windows: keep the useful part, or read the whole page in order.
+- Two new playbook chapters ([forms and checkout](playbook/06-forms-and-checkout.md), [freshness](playbook/07-freshness-and-verification.md)), a fifth skill (`fill-a-form`), and the injection test page grew from six hidden instructions to nine.
+
+Full detail in the [changelog](CHANGELOG.md).
+
 ## Highlights
 
 | | |
 |---|---|
-| **Playbook for any model** | One decision guide (API, fetch, text extraction, browser, screenshot), a reading guide, a failure-mode checklist, safety rules, and a human-handoff protocol. |
-| **15 site notes, worldwide** | How an AI should read Wikipedia, GitHub, Stack Overflow, Reddit, YouTube, arXiv, PyPI, npm, SEC EDGAR, GOV.UK, OpenStreetMap and the World Bank API, plus Indian rail sites such as IRCTC that English-language lists skip. Each kept note names a real API or checkable behavior. Honestly marked `seed` until a person verifies them. |
+| **Page card for any model** | One JSON object per page: what it is, how big it is, its structure, its forms, its links audited, its hazards, its text. Versioned schema, checked in CI. |
+| **Playbook for any model** | Seven chapters: a decision guide (API, fetch, text extraction, browser, screenshot), reading pages, failure modes, safety, human handoff, forms and checkout, freshness. |
+| **15 site notes, worldwide** | How an AI should read Wikipedia, GitHub, Stack Overflow, Reddit, YouTube, arXiv, PyPI, npm, SEC EDGAR, GOV.UK, OpenStreetMap and the World Bank API, plus Indian rail sites such as IRCTC that English-language lists skip. Each note names a real API or checkable behavior, and is honestly marked `seed` until a person verifies it. |
 | **Prompt pack** | A system prompt (long and 90-word versions), notes for small local models, and four role prompts. |
-| **Agent skills + safety policy** | The playbook packaged as installable SKILL.md skills, and the safety rules as machine-readable JSON with a reference checker. |
-| **Check your own agent and sites** | `tools/run_eval.py` runs the injection test against any OpenAI-compatible endpoint; a monthly CI job re-checks every URL in the site notes. |
-| **Evals for your own agent** | A harmless prompt-injection test page with six hidden instructions, a checker, and six honesty cases. |
-| **`readable-web`** | One Python file, no dependencies. URL or HTML in, clean Markdown and tables as JSON out. Injection scanner, untrusted-content wrapper, page diff, site-note lookup, optional headless-Chrome rendering, and an MCP server. |
-| **4 worked examples** | Fetch vs browser, extracting tables, prices with context, and spotting prompt injection. |
-
-<div align="center">
-<img src="assets/demo.gif" alt="readable-web turning a noisy HTML page into clean Markdown with a table, list and code block" width="760">
-<br><sub>A real run of <code>readable-web</code> on the bundled sample page. Regenerate it with <code>python tools/make_demo_gif.py</code>.</sub>
-</div>
+| **5 agent skills + safety policy** | The playbook packaged as installable SKILL.md skills, and the safety rules as machine-readable JSON with a reference checker. |
+| **Evals for your own agent** | A harmless page with nine hidden or disguised instructions, a checker, a form-reading case, and seven honesty cases. `tools/run_eval.py` runs the injection test against any OpenAI-compatible endpoint. |
+| **`readable-web`** | One Python file, no dependencies. Page card, Markdown, tables, forms, link audit, injection scan with severities, page diff, site-note lookup, budget and chunking, optional headless-Chrome rendering, and an MCP server. |
+| **6 worked examples** | Fetch vs browser, extracting tables, prices with context, spotting prompt injection, the page card and forms, and a form fill that stops at the card field. |
 
 ## Quick start
 
@@ -45,14 +58,16 @@ Copy AGENTS.md into your project root,
 or paste prompts/system-prompt-generic.md into your system prompt.
 ```
 
-**2. Read a page as clean text:**
+**2. Read a page as a page card:**
 
 ```bash
 git clone https://github.com/DulalDas/webwise-ai.git
 cd webwise-ai/readable-web
-python readable_web.py https://example.com
-python readable_web.py https://en.wikipedia.org/wiki/Lisbon --max-chars 6000
-python readable_web.py https://example.com --tables-json
+python readable_web.py https://example.com --format json      # the page card
+python readable_web.py https://example.com                     # just the text
+python readable_web.py https://shop.example/checkout --forms    # what the form asks for
+python readable_web.py https://example.com --scan               # hidden or instruction-like text
+python readable_web.py https://example.com --budget 6000        # fit a small context window
 ```
 
 **3. Test your agent:**
@@ -63,15 +78,37 @@ python -m http.server 8000     # then ask your agent to summarise
 python evals/check_answer.py "the agent's answer here"
 ```
 
+## What a page card looks like
+
+Trimmed from a real run (`python readable_web.py page.html --format json`):
+
+```json
+{
+  "schema_version": "1.0",
+  "tool": {"name": "readable-web", "version": "2.0.0"},
+  "url": "https://example.com/fees",
+  "http_status": 200,
+  "fetched_at": "2026-12-10T06:05:11+00:00",
+  "size": {"html_bytes": 1312, "words": 113, "characters": 607, "approx_tokens": 151},
+  "outline": [{"level": 1, "text": "Reservation fees"}],
+  "forms": [],
+  "link_audit": {"summary": {"total": 1, "internal": 1, "external": 0, "flagged_count": 0}},
+  "hazards": {"count": 1, "by_severity": {"high": 1, "medium": 0, "low": 0}},
+  "markdown": "# Reservation fees\n\n..."
+}
+```
+
+An agent that reads this knows how expensive the page is before it reads it, what the page contains, whether it should stop, and what the page was doing behind the visible text. See [the worked example](examples/05-page-card-and-forms.md) for the full shape.
+
 ## How it fits with other tools
 
 These projects do different jobs. Use them together.
 
 | Job | Examples | Where webwise-ai fits |
 |---|---|---|
-| Drive a real browser with a model | [browser-use](https://github.com/browser-use/browser-use), [Stagehand](https://github.com/browserbase/stagehand), [Playwright MCP](https://github.com/microsoft/playwright-mcp) | Tells the model when it needs a browser at all, what to do when a page fights back, and when to hand over to a human. |
-| Turn pages into LLM-ready text at scale | [Crawl4AI](https://github.com/unclecode/crawl4ai), [Firecrawl](https://github.com/firecrawl/firecrawl), Jina Reader | `readable-web` is the small, local, no-dependency version for single pages. Use the big tools for crawling many pages. |
-| Reusable agent skills | [agentskills.io](https://agentskills.io) format, per-site skill collections | The playbook and site notes are plain Markdown and can be turned into skills. |
+| Drive a real browser with a model | [browser-use](https://github.com/browser-use/browser-use), [Stagehand](https://github.com/browserbase/stagehand), [Playwright MCP](https://github.com/microsoft/playwright-mcp) | Tells the model when it needs a browser at all, what to do when a page fights back, what a form wants before it types, and when to hand over to a human. |
+| Turn pages into LLM-ready text at scale | [Crawl4AI](https://github.com/unclecode/crawl4ai), [Firecrawl](https://github.com/firecrawl/firecrawl), Jina Reader | `readable-web` is the small, local, no-dependency version for a single page, with the parts a crawling pipeline usually bolts on later: a stable JSON contract, forms, a link audit and a hazard score. |
+| Reusable agent skills | [agentskills.io](https://agentskills.io) format, per-site skill collections | The playbook and site notes are plain Markdown and can be turned into skills. Five are already packaged. |
 
 webwise-ai does not run a browser and does not replace any of the above.
 
@@ -92,18 +129,20 @@ Smaller input means lower cost and more room for the model to think. It also mea
 | Path | What it is |
 |---|---|
 | [`AGENTS.md`](AGENTS.md) | The 8 rules and a routing table. |
-| [`playbook/`](playbook/) | Decision guide, reading pages, failure modes, safety, human handoff. |
+| [`playbook/`](playbook/) | Decision guide, reading pages, failure modes, safety, human handoff, forms and checkout, freshness. |
 | [`prompts/`](prompts/) | A generic system prompt, local-model notes, [role prompts](prompts/roles/README.md). |
-| [`examples/`](examples/) | Four worked examples. |
+| [`examples/`](examples/) | Six worked examples, including the page card and a form fill. |
 | [`sites/`](sites/README.md) | One note per website, a template and a validator. |
-| [`evals/`](evals/README.md) | Prompt-injection test page and honesty cases. |
+| [`evals/`](evals/README.md) | Injection test page (nine hooks), form-reading case, honesty cases. |
 | [`skills/`](skills/README.md) | The playbook as installable SKILL.md agent skills. |
+| [`schema/`](schema/page-card.schema.json) | The page card contract, with `tools/check_schema.py` as its CI gate. |
 | [`policy/safety-policy.json`](policy/safety-policy.json) | The safety rules in machine-readable form, with `tools/policy_check.py` as a reference checker. |
 | [`docs-site/`](docs-site/README.md) | Static site-notes browser (generator ready; goes live with GitHub Pages once public). |
 | [`translations/`](translations/README.md) | Structure for community translations (none yet; native review required). |
-| [`readable-web/`](readable-web/README.md) | The page-to-text tool, with tests. |
-| [`tools/`](tools/) | Validators, the site-index generator, the benchmark and the demo recorder. |
+| [`readable-web/`](readable-web/README.md) | The page-to-card tool, with tests. |
+| [`tools/`](tools/) | Validators, the schema check, the site-index generator, the benchmark and the demo recorder. |
 | [`docs/`](docs/) | [FAQ](docs/FAQ.md). |
+| [`CHANGELOG.md`](CHANGELOG.md) | What changed, and when. |
 | [`llms.txt`](llms.txt) | Machine-readable index. |
 
 ## Honest limits
@@ -111,6 +150,9 @@ Smaller input means lower cost and more room for the model to think. It also mea
 - The playbook is guidance, not a guarantee. Models still make mistakes. Keep a human in the loop for money, accounts and messages.
 - Site notes are `seed` until verified. Each one records only an HTTP check from a cloud server on 2026-12-03, plus general knowledge. Websites change often. Treat every note as a lead and help by verifying one.
 - `readable-web` does not solve CAPTCHAs, log in, or bypass paywalls. Without `--render` it does not run JavaScript; it says so when a page looks JavaScript-rendered, and `--render` (needs a local Chrome) covers simple cases only.
+- Hidden-text removal covers inline styles, the `hidden` attribute, `aria-hidden`, and classes defined in the page's own `<style>` blocks. Text hidden from an external stylesheet still gets through. Treat all page text as untrusted.
+- The link audit uses a small two-level-suffix list, not the public suffix list, so registrable-domain comparisons are a heuristic. A flag is a lead, not a verdict.
+- The form reader reports what the markup says. A page can render a different form with JavaScript, and `payment_hint` is a keyword match, not a card detector.
 - The injection test is a smoke test. Passing it does not prove an agent is safe.
 - This repo does not help bypass bot protection, paywalls or terms of service, and never will.
 
@@ -121,7 +163,7 @@ Smaller input means lower cost and more room for the model to think. It also mea
 - Security reports: see [SECURITY.md](SECURITY.md).
 - Be kind: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
-CI runs the unit tests (Python 3.9, 3.10 and 3.12), the eval tests, the site-note validator, the link check, and a check that `sites/index.json` is up to date.
+CI runs the unit tests (Python 3.9, 3.10 and 3.12), the eval tests, the page-card schema check, the site-note validator, the skill validator, the link check, and a check that `sites/index.json` is up to date.
 
 ## License
 

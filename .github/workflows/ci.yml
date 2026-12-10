@@ -31,5 +31,7 @@ jobs:
         run: python -m unittest discover -s tools -p "test_*.py"
       - name: check links
         run: python tools/check_links.py
+      - name: page card matches its schema
+        run: python tools/check_schema.py
       - name: site index is up to date
         run: python tools/build_site_index.py --check

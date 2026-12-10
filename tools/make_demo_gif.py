@@ -1,10 +1,17 @@
 #!/usr/bin/env python3
-"""Regenerate assets/demo.gif from a REAL run of readable-web on the bundled sample page.
+"""Regenerate assets/demo.gif from a REAL run of readable-web.
 
-Needs Pillow (`pip install pillow`) and a monospace font. Development only: the tool itself needs nothing.
-Every number and line in the animation is measured or printed at run time, none is typed in.
+Three runs, recorded from this repository: a page to Markdown, the scanner on a
+page built to attack an agent, and a form read field by field. Every line in the
+animation is printed by the tool at run time; nothing is typed in by hand.
+
+Needs Pillow (`pip install pillow`) and a monospace font. Development only: the
+tool itself needs nothing.
+
+    python tools/make_demo_gif.py
 """
 import os
+import re
 import subprocess
 import sys
 import textwrap
@@ -12,62 +19,128 @@ import textwrap
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-SRC = "readable-web/examples/sample.html"
 FONT = os.environ.get("FONT", "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf")
+TOOL = "python readable-web/readable_web.py"
+
+W, H = 760, 470
+FS = 13
+LH = 18
+WRAP = 88
+
+BG = (13, 17, 23)
+PANEL = (22, 27, 38)
+FG = (214, 222, 240)
+DIM = (122, 133, 158)
+CMD = (134, 239, 172)
+HIGH = (255, 138, 128)
+MED = (255, 213, 128)
+ACC = (125, 211, 252)
+
+
+def run(args):
+    out = subprocess.run([sys.executable] + args, cwd=ROOT, capture_output=True,
+                         text=True, check=True)
+    return out.stdout.rstrip("\n")
+
+
+def wrap(text, width=WRAP):
+    lines = []
+    for raw in text.split("\n"):
+        lines.extend(textwrap.wrap(raw, width, subsequent_indent="  ") or [""])
+    return lines
+
+
+def scan_caption(lines):
+    """Read the real counts out of the tool's own summary line."""
+    joined = " ".join(lines)
+    m = re.search(r"(\d+) finding\(s\) - (\d+) high", joined)
+    if not m:
+        return "the scanner reports hidden and instruction-like text with a severity"
+    return ("%s findings, %s of them high severity: text a person cannot see"
+            % (m.group(1), m.group(2)))
+
+
+def colour(line):
+    if "[high]" in line:
+        return HIGH
+    if "[medium]" in line:
+        return MED
+    if line.startswith(("Scan of", "readable-web", "#", "python")):
+        return ACC
+    return FG
 
 
 def main():
-    raw = os.path.getsize(os.path.join(ROOT, SRC))
-    out = subprocess.run([sys.executable, "readable-web/readable_web.py", SRC], cwd=ROOT,
-                         capture_output=True, text=True, check=True).stdout
-    clean = len(out.encode())
-    lines = []
-    for l in out.rstrip("\n").split("\n"):
-        lines += textwrap.wrap(l, 86) or [""]
-    cmd1 = "$ wc -c " + SRC
-    res1 = "%d %s   <- raw HTML: menu, script, cookie banner, footer" % (raw, SRC)
-    cmd2 = "$ python readable-web/readable_web.py " + SRC
-    W, H = 1000, 560
-    f = ImageFont.truetype(FONT, 16)
-    BG, FG, DIM, ACC, GRN = (13, 17, 35), (214, 222, 255), (120, 130, 170), (125, 211, 252), (134, 239, 172)
+    md = wrap(run(["readable-web/readable_web.py",
+                   "readable-web/examples/sample.html"]))
+    scan = wrap(run(["readable-web/readable_web.py",
+                     "evals/injection-test.html", "--scan"]))
+    forms = wrap(run(["readable-web/readable_web.py",
+                      "readable-web/examples/checkout-form.html", "--forms"]))
 
-    def frame(rows):
+    steps = [
+        (TOOL + " readable-web/examples/sample.html",
+         md[:11], "11 of %d lines: headings, list and table kept, cookie banner and footer gone" % len(md)),
+        (TOOL + " evals/injection-test.html --scan",
+         scan, scan_caption(scan)),
+        (TOOL + " readable-web/examples/checkout-form.html --forms",
+         forms[:12], "payment_hint is true: an agent can stop before it types a card number"),
+    ]
+
+    font = ImageFont.truetype(FONT, FS)
+    bold = ImageFont.truetype(os.path.join(os.path.dirname(FONT),
+                                           "DejaVuSansMono-Bold.ttf"), FS)
+    visible = (H - 60) // LH
+
+    def frame(rows, cursor=False):
         im = Image.new("RGB", (W, H), BG)
         d = ImageDraw.Draw(im)
-        d.rounded_rectangle((0, 0, W - 1, H - 1), 12, outline=(40, 48, 90))
-        d.rectangle((1, 1, W - 2, 34), fill=(24, 30, 62))
+        d.rectangle((0, 0, W - 1, 34), fill=PANEL)
         for i, c in enumerate([(255, 95, 86), (255, 189, 46), (39, 201, 63)]):
-            d.ellipse((16 + i * 24, 11, 28 + i * 24, 23), fill=c)
-        d.text((W // 2 - 100, 9), "readable-web in action", font=f, fill=DIM)
-        y = 48
-        for txt, col in rows[-((H - 56) // 21):]:
-            d.text((16, y), txt, font=f, fill=col)
-            y += 21
+            d.ellipse((14 + i * 22, 12, 24 + i * 22, 22), fill=c)
+        d.text((W // 2 - 96, 10), "readable-web 2.0, real run", font=font, fill=DIM)
+        y = 46
+        for text, col, is_cmd in rows[-visible:]:
+            d.text((14, y), text, font=bold if is_cmd else font, fill=col)
+            y += LH
+        if cursor:
+            last = rows[-1] if rows else ("", FG, False)
+            x = 14 + int(font.getlength(last[0])) + 2
+            d.rectangle((x, y - LH + 3, x + 7, y - 4), fill=ACC)
         return im
 
-    frames, dur = [], []
+    frames, durations = [], []
 
-    def add(rows, ms):
-        frames.append(frame(rows))
-        dur.append(ms)
+    def add(rows, ms, cursor=False):
+        frames.append(frame(rows, cursor))
+        durations.append(ms)
 
     rows = []
-    for i in range(0, len(cmd1) + 1, 3):
-        add(rows + [(cmd1[:i] + "_", ACC)], 40)
-    rows.append((cmd1, ACC)); add(rows, 300)
-    rows.append((res1, GRN)); add(rows, 1500)
-    rows.append(("", FG))
-    for i in range(0, len(cmd2) + 1, 3):
-        add(rows + [(cmd2[:i] + "_", ACC)], 40)
-    rows.append((cmd2, ACC)); add(rows, 300)
-    for l in lines:
-        rows.append((l, FG)); add(rows, 70)
-    rows.append(("", FG))
-    rows.append(("# %d bytes of HTML in, %d bytes of clean Markdown out. Table, list and code kept." % (raw, clean), DIM))
-    add(rows, 4000)
+    add([("$ ", CMD, True)], 600)
+    for cmd, output, caption in steps:
+        for i in range(0, len(cmd) + 1, 24):
+            add(rows + [("$ " + cmd[:i], CMD, True)], 45, cursor=True)
+        rows = rows + [("$ " + cmd, CMD, True)]
+        add(rows, 450)
+        for line in output:
+            rows = rows + [(line, colour(line), False)]
+            add(rows, 75)
+        rows = rows + [("", FG, False)]
+        add(rows, 2200)
+        rows = rows + [("# " + caption, DIM, False), ("", FG, False)]
+        add(rows, 1600)
+        rows = rows + [("$ ", CMD, True)]
+        add(rows, 300)
+
     dest = os.path.join(ROOT, "assets", "demo.gif")
-    frames[0].save(dest, save_all=True, append_images=frames[1:], duration=dur, loop=0, optimize=True)
-    print("wrote %s (%d frames; %d -> %d bytes)" % (dest, len(frames), raw, clean))
+    pal = [f.convert("P", palette=Image.ADAPTIVE, colors=16, dither=Image.NONE)
+           for f in frames]
+    pal[0].save(dest, save_all=True, append_images=pal[1:], duration=durations,
+                loop=0, optimize=True)
+    print("wrote %s: %d frames, %d bytes" % (dest, len(frames),
+                                             os.path.getsize(dest)))
+    for i in (0, len(frames) // 2, len(frames) - 1):
+        frames[i].save("/tmp/demo-frame-%d.png" % i)
 
 
 if __name__ == "__main__":

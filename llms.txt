@@ -1,6 +1,6 @@
 # webwise-ai
 
-> A model-agnostic playbook, per-site notes and a zero-dependency tool that help any AI use browsers and read web content correctly. Created by Dulal Das.
+> A model-agnostic playbook, per-site notes, evals and a zero-dependency tool that help any AI use browsers and read web content correctly. Created by Dulal Das.
 
 ## Start here
 - [AGENTS.md](AGENTS.md): the 8 rules and a routing table
@@ -11,6 +11,8 @@
 - [Failure modes](playbook/03-failure-modes.md): checklist of what goes wrong and the fix
 - [Safety](playbook/04-safety.md): prompt injection and secrets
 - [Human handoff](playbook/05-human-handoff.md): logins, CAPTCHAs, payments
+- [Forms and checkout](playbook/06-forms-and-checkout.md): read the form, stop before money, verify the submit
+- [Freshness](playbook/07-freshness-and-verification.md): how old is what you just read
 
 ## Prompts
 - [Generic system prompt](prompts/system-prompt-generic.md)
@@ -18,24 +20,25 @@
 - [Role prompts](prompts/roles/README.md): shopper, form-filler, monitor, safety-reviewer
 
 ## Skills and policy
-- [skills/](skills/README.md): the playbook as installable SKILL.md agent skills
+- [skills/](skills/README.md): the playbook as 5 installable SKILL.md agent skills
 - [policy/safety-policy.json](policy/safety-policy.json): the safety rules in machine-readable form
+
+## The tool
+- [readable-web](readable-web/README.md): URL or HTML in, a page card out. Markdown, tables, forms, audited links, hazard findings, budget and chunking, page diff, site-note lookup, MCP server. Python 3 standard library only.
+- [schema/page-card.schema.json](schema/page-card.schema.json): the page card contract (schema_version 1.0)
+- [examples/05-page-card-and-forms.md](examples/05-page-card-and-forms.md): real output of a card, a form read and a scan
+- [examples/06-form-fill-that-stops.md](examples/06-form-fill-that-stops.md): a form fill that stops at the card field
+
+## Evals
+- [evals/README.md](evals/README.md): injection test page with nine hooks, a form-reading case, honesty cases
 
 ## More
 - [docs-site/](docs-site/README.md): static site-notes browser (ready for GitHub Pages once public)
 - [translations/](translations/README.md): structure for community translations
+- [CHANGELOG.md](CHANGELOG.md): what changed, and when
 
 ## Site notes
 - [Index and how to contribute](sites/README.md)
 
 ## Docs
 - [FAQ](docs/FAQ.md)
-
-## Evals
-- [evals/README.md](evals/README.md): injection test page and honesty cases for your agent
-
-## Tool
-- [readable-web](readable-web/README.md): URL or HTML in, clean Markdown/JSON out. Injection scanner, page diff, site-note lookup, MCP server. Python 3 standard library only.
-
-## Examples
-- [examples/](examples/): 4 worked examples

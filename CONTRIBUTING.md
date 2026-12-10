@@ -22,6 +22,7 @@ Keep it short and testable. If you add a failure mode, say the symptom, the caus
 
 ## Improve readable-web
 - Standard library only. No new dependencies.
+- The JSON output is a published contract (`schema/page-card.schema.json`). If you add or rename a field, update the schema in the same pull request; `python tools/check_schema.py` fails otherwise.
 - Add a test in `readable-web/tests/` for each fix.
 - Run `python -m unittest discover -s readable-web/tests`.
 
@@ -33,6 +34,7 @@ python tools/validate_sites.py
 python tools/validate_skills.py
 python -m unittest discover -s tools -p "test_*.py"
 python tools/check_links.py
+python tools/check_schema.py
 python tools/build_site_index.py   # regenerate sites/index.json after adding or editing a note
 ```
 

@@ -5,7 +5,10 @@ No dependencies. Speaks JSON-RPC 2.0, one message per line, as MCP stdio
 servers do. Tools:
 
     read_page(url, max_chars?)   clean Markdown for a page, with warnings
+    page_card(url, budget?)      one JSON object: metadata, size, outline, tables,
+                                 forms, audited links, hazards, text
     page_tables(url)             the tables on a page, as JSON
+    page_forms(url)              the forms on a page, as JSON
     page_outline(url)            the heading outline, as JSON
     scan_page(url)               hidden or instruction-like text (heuristic)
     check_robots(url)            whether robots.txt allows this tool
@@ -42,6 +45,20 @@ TOOLS = [
                      "required": ["url"]}},
     {"name": "page_outline",
      "description": "Extract the heading outline of a web page as JSON.",
+     "inputSchema": {"type": "object",
+                     "properties": {"url": {"type": "string"}},
+                     "required": ["url"]}},
+    {"name": "page_card",
+     "description": "Read a page into one page card: metadata, size, outline, "
+                    "tables, forms, audited links, hazard findings and the text "
+                    "(schema/page-card.schema.json).",
+     "inputSchema": {"type": "object",
+                     "properties": {"url": {"type": "string"},
+                                    "budget": {"type": "integer"}},
+                     "required": ["url"]}},
+    {"name": "page_forms",
+     "description": "Describe the forms on a page as JSON: fields, labels, "
+                    "required flags, options, submit text, password and payment hints.",
      "inputSchema": {"type": "object",
                      "properties": {"url": {"type": "string"}},
                      "required": ["url"]}},
@@ -109,6 +126,15 @@ def call_tool(name, args):
         if warns:
             md += "\n\n[warnings: " + " | ".join(warns) + "]"
         return text_result(md)
+    if name == "page_card":
+        card = rw.page_card(html, url, requested_url=args["url"], status=status)
+        budget = args.get("budget") or 0
+        if budget:
+            card["markdown"] = rw.smart_truncate(card["markdown"], budget)
+        return text_result(json.dumps(card, ensure_ascii=False, indent=2))
+    if name == "page_forms":
+        return text_result(json.dumps(rw.extract(html, url)["forms"],
+                                      ensure_ascii=False, indent=2))
     if name == "page_tables":
         return text_result(json.dumps(rw.extract(html, url)["tables"],
                                       ensure_ascii=False, indent=2))
@@ -120,8 +146,10 @@ def call_tool(name, args):
         if not findings:
             return text_result("Nothing suspicious found (heuristic; not proof "
                                "the page is safe).")
-        lines = ["%d finding(s) (heuristic, review each one):" % len(findings)]
-        lines += ["%d. [%s] %s" % (i, f["kind"], f["text"])
+        counts = rw.scan_counts(findings)
+        lines = ["%d finding(s): %d high, %d medium, %d low (heuristic, review each one):"
+                 % (len(findings), counts["high"], counts["medium"], counts["low"])]
+        lines += ["%d. [%s] [%s] %s" % (i, f.get("severity", "low"), f["kind"], f["text"])
                   for i, f in enumerate(findings, 1)]
         return text_result("\n".join(lines))
     return text_result("Unknown tool: %s" % name, True)

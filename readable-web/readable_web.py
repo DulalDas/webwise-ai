@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
-"""readable-web: turn a web page into clean, AI-readable text.
+"""readable-web: turn a web page into a page card an AI can act on.
 
 Python 3.9+, standard library only.
 Created by Dulal Das. License: MIT.
 
 Usage:
     python readable_web.py URL_OR_FILE [--format md|text|json] [--tables-json]
-                           [--scan] [--wrap] [--max-chars N] [--no-fetch-warn]
+                           [--forms] [--links-json] [--scan] [--wrap]
+                           [--max-chars N] [--budget N] [--chunk N] [--no-fetch-warn]
     python readable_web.py sites [DOMAIN_OR_URL]
     python readable_web.py diff OLD NEW [--context N]
     cat page.html | python readable_web.py - --format md
+
+`--format json` prints the page card: metadata, size, outline, tables, forms,
+audited links, hazard findings and the readable text in one versioned object
+(see schema/page-card.schema.json).
 """
 import argparse
 import datetime
@@ -26,8 +31,9 @@ import urllib.request
 import urllib.robotparser
 from html.parser import HTMLParser
 
-__version__ = "1.1.0"
-USER_AGENT = "readable-web/1.0 (+https://github.com/DulalDas/webwise-ai)"
+__version__ = "2.0.0"
+SCHEMA_VERSION = "1.0"
+USER_AGENT = "readable-web/%s (+https://github.com/DulalDas/webwise-ai)" % __version__
 
 SKIP_TAGS = {"script", "style", "noscript", "template", "svg", "canvas", "iframe",
              "object", "embed", "head", "form_hidden"}
@@ -119,12 +125,28 @@ def clean_ws(s):
     return re.sub(r"\s+", " ", s).strip()
 
 
+# Class names and ids that the page's own <style> blocks hide. Set by extract()
+# so that is_hidden() can drop text that a stylesheet hides, not just inline styles.
+_HIDDEN_CSS = (set(), set())
+
+STYLE_HIDDEN = re.compile(
+    r"(^|;)(display:none|visibility:hidden)(;|$)"
+    r"|(^|;)opacity:0(\.0+)?(;|$)"
+    r"|(^|;)font-size:0(px)?(;|$)"
+    r"|text-indent:-\d{3,}|(left|top):-\d{3,}px")
+
+
 def is_hidden(node):
     a = node.attrs
-    if "hidden" in a or a.get("aria-hidden") == "true":
+    if "hidden" in a or (a.get("aria-hidden") or "").lower() == "true":
+        return True
+    if a.get("class"):
+        if {c.lower() for c in a["class"].split()} & _HIDDEN_CSS[0]:
+            return True
+    if a.get("id") and a["id"].lower() in _HIDDEN_CSS[1]:
         return True
     style = (a.get("style") or "").replace(" ", "").lower()
-    return "display:none" in style or "visibility:hidden" in style
+    return bool(style and STYLE_HIDDEN.search(style))
 
 
 def is_boiler(node):
@@ -408,6 +430,8 @@ def estimate_tokens(s):
 
 
 def extract(html, url=None, keep_links=True, keep_images=False, whole_page=False):
+    global _HIDDEN_CSS
+    _HIDDEN_CSS = hidden_selectors(html)
     root = parse_html(html)
     meta = get_meta(root)
     if url and not meta["canonical"]:
@@ -427,7 +451,7 @@ def extract(html, url=None, keep_links=True, keep_images=False, whole_page=False
             seen.add(l["url"])
             links.append(l)
     return {"meta": meta, "markdown": md, "outline": r.outline, "tables": r.tables,
-            "links": links}
+            "links": links, "forms": extract_forms(root, url)}
 
 
 def plain(md):
@@ -436,6 +460,381 @@ def plain(md):
     s = re.sub(r"[*`]{1,2}", "", s)
     s = re.sub(r"^#{1,6}\s*", "", s, flags=re.M)
     return s
+
+
+# --- what a stylesheet hides -------------------------------------------------
+
+HIDE_DECL = re.compile(
+    r"display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0(px)?\s*(;|}|$)"
+    r"|opacity\s*:\s*0(\.0+)?\s*(;|}|$)|text-indent\s*:\s*-\s*\d{3,}"
+    r"|(left|top)\s*:\s*-\s*\d{3,}px", re.I)
+
+
+def strip_at_media(css):
+    """Drop @media blocks: a print or narrow-screen rule that hides something
+    says nothing about what a reader on a normal screen sees."""
+    out, i = [], 0
+    while True:
+        m = re.search(r"@media[^{]*\{", css[i:])
+        if not m:
+            out.append(css[i:])
+            return "".join(out)
+        out.append(css[i:i + m.start()])
+        depth, j = 1, i + m.end()
+        while j < len(css) and depth:
+            if css[j] == "{":
+                depth += 1
+            elif css[j] == "}":
+                depth -= 1
+            j += 1
+        i = j
+
+
+def hidden_subjects(selector):
+    """The classes and ids a rule actually hides: only the last compound selector.
+
+    `.wrapper .hidden{display:none}` hides `.hidden`, not `.wrapper`. Taking
+    every class in the selector would hide whole pages that only contain a
+    hidden child, which is exactly the mistake a Wikipedia article exposes.
+    """
+    classes, ids = set(), set()
+    for sel in selector.split(","):
+        sel = sel.strip()
+        if not sel:
+            continue
+        last = re.split(r"[\s>+~]+", sel)[-1]
+        if "::" in last or re.search(r":(before|after|first-line|first-letter)\b", last):
+            continue
+        classes.update(c.lower() for c in re.findall(r"\.([A-Za-z][\w-]*)", last))
+        ids.update(i.lower() for i in re.findall(r"#([A-Za-z][\w-]*)", last))
+    return classes, ids
+
+
+def hidden_selectors(html):
+    """Class names and ids that the page's own <style> blocks hide.
+
+    Returns (classes, ids). Only inline <style> blocks are read, and rules
+    inside @media blocks are ignored: a print or narrow-screen rule is not what
+    a reader on a normal screen sees. External CSS is not fetched, so text
+    hidden from a linked stylesheet still reaches the extracted text.
+    """
+    classes, ids = set(), set()
+    for m in re.finditer(r"<style[^>]*>(.*?)</style>", html, re.S | re.I):
+        for rule in re.finditer(r"([^{}]+)\{([^{}]*)\}", strip_at_media(m.group(1))):
+            if not HIDE_DECL.search(rule.group(2)):
+                continue
+            rc, ri = hidden_subjects(rule.group(1))
+            classes.update(rc)
+            ids.update(ri)
+    return classes, ids
+
+
+# --- forms --------------------------------------------------------------------
+
+CONTROL_TAGS = ("input", "select", "textarea")
+PAYMENT_HINT = re.compile(r"card|cvv|cvc|credit|debit|payment|billing|iban|sort.?code|upi|wallet", re.I)
+
+
+def find_tags(node, tags):
+    """All descendants whose tag is in tags, in document order."""
+    out = []
+    for c in node.children:
+        if c.tag in tags:
+            out.append(c)
+        out.extend(find_tags(c, tags))
+    return out
+
+
+def _label_for(control, labels_by_for):
+    cid = control.attrs.get("id")
+    if cid and cid in labels_by_for:
+        return labels_by_for[cid]
+    p = control.parent
+    while p is not None and p.tag != "form":
+        if p.tag == "label":
+            return clean_ws(text_of(p))
+        p = p.parent
+    for attr in ("aria-label", "placeholder", "title", "name", "id"):
+        v = clean_ws(control.attrs.get(attr, ""))
+        if v:
+            return v
+    return ""
+
+
+def extract_forms(root, base=None):
+    """Describe the forms on a page: what each one asks for, before typing.
+
+    An agent that knows the fields, their labels, which ones are required and
+    whether a password or payment field is present can stop before it types
+    something it should have handed to the human.
+    """
+    labels_by_for = {}
+    for lab in find_all(root, "label"):
+        target = lab.attrs.get("for")
+        if target:
+            labels_by_for[target] = clean_ws(text_of(lab))
+    forms = []
+    for f in find_all(root, "form"):
+        fields, hidden_count, submit = [], 0, ""
+        for c in find_tags(f, CONTROL_TAGS):
+            if c.tag == "textarea":
+                itype = "textarea"
+            elif c.tag == "select":
+                itype = "select"
+            else:
+                itype = (c.attrs.get("type") or "text").lower()
+            if itype == "hidden":
+                hidden_count += 1
+                continue
+            if itype in ("submit", "button", "reset", "image"):
+                if itype == "submit" and not submit:
+                    submit = clean_ws(c.attrs.get("value", ""))
+                continue
+            field = {
+                "name": c.attrs.get("name", ""),
+                "type": itype,
+                "label": _label_for(c, labels_by_for),
+                "required": ("required" in c.attrs or
+                             (c.attrs.get("aria-required") or "").lower() == "true"),
+            }
+            for extra in ("autocomplete", "placeholder", "pattern", "maxlength"):
+                if c.attrs.get(extra):
+                    field[extra] = clean_ws(c.attrs[extra])
+            if itype in ("checkbox", "radio"):
+                field["checked"] = "checked" in c.attrs
+                field["value"] = c.attrs.get("value", "")
+            if itype == "select":
+                field["options"] = [clean_ws(text_of(o)) or o.attrs.get("value", "")
+                                    for o in find_all(c, "option")][:25]
+                if "multiple" in c.attrs:
+                    field["multiple"] = True
+            fields.append(field)
+        for b in find_tags(f, ("button",)):
+            bt = (b.attrs.get("type") or "submit").lower()
+            if bt == "submit":
+                submit = clean_ws(text_of(b)) or clean_ws(b.attrs.get("value", ""))
+                if submit:
+                    break
+        blob = " ".join("%s %s %s" % (x.get("name", ""), x.get("label", ""),
+                                       x.get("placeholder", "")) for x in fields)
+        forms.append({
+            "action": (urllib.parse.urljoin(base, f.attrs.get("action", ""))
+                       if base else f.attrs.get("action", "")),
+            "method": (f.attrs.get("method") or "get").lower(),
+            "id": f.attrs.get("id", ""),
+            "name": f.attrs.get("name", ""),
+            "submit": submit,
+            "field_count": len(fields),
+            "hidden_field_count": hidden_count,
+            "has_password": any(x["type"] == "password" for x in fields),
+            "has_file_upload": any(x["type"] == "file" for x in fields),
+            "payment_hint": bool(PAYMENT_HINT.search(blob)),
+            "fields": fields,
+        })
+    return forms
+
+
+# --- link audit ---------------------------------------------------------------
+
+TWO_LEVEL_SUFFIX = {"co.uk", "org.uk", "ac.uk", "gov.uk", "co.in", "net.in", "org.in",
+                    "co.jp", "ne.jp", "com.au", "net.au", "co.nz", "com.br", "com.mx",
+                    "co.za", "com.sg", "com.hk", "com.tw", "com.cn", "co.kr", "com.tr",
+                    "co.id", "com.my", "com.ar", "com.ph", "com.vn", "com.pk", "com.bd",
+                    "co.il", "com.sa", "com.eg", "com.ng", "co.ke"}
+IP_HOST = re.compile(r"^\d{1,3}(\.\d{1,3}){3}$")
+
+
+def registrable_host(host):
+    """Best-effort registrable domain: the last two labels, or three for a
+    known two-part suffix such as co.uk. No public-suffix list is bundled, so
+    this is a heuristic, not a browser-grade answer."""
+    host = (host or "").lower().strip().rstrip(".")
+    if not host or IP_HOST.match(host):
+        return host
+    parts = host.split(".")
+    if len(parts) <= 2:
+        return host
+    if ".".join(parts[-2:]) in TWO_LEVEL_SUFFIX:
+        return ".".join(parts[-3:])
+    return ".".join(parts[-2:])
+
+
+def link_flags(url, text=""):
+    """Safety flags for one link. Heuristic: report, do not judge."""
+    flags = []
+    parts = urllib.parse.urlsplit(url)
+    if not parts.scheme and not parts.netloc:
+        return flags          # relative link: the page it came from decides the host
+    host = (parts.hostname or "").lower()
+    if parts.scheme not in ("http", "https"):
+        flags.append("non_http_scheme")
+    if parts.username or parts.password is not None:
+        flags.append("userinfo_in_url")
+    if host.startswith("xn--") or any(ord(ch) > 127 for ch in host):
+        flags.append("punycode_or_non_ascii_host")
+    if IP_HOST.match(host):
+        flags.append("ip_address_host")
+    shown = re.search(r"([a-z0-9-]+(?:\.[a-z0-9-]+)+)", (text or "").lower())
+    if shown and host and registrable_host(shown.group(1)) != registrable_host(host):
+        flags.append("link_text_shows_other_domain")
+    return flags
+
+
+def audit_links(links, page_url=""):
+    """Add internal/external and safety flags to a link list, plus a summary."""
+    page_host = (urllib.parse.urlsplit(page_url).hostname or "").lower()
+    page_reg = registrable_host(page_host)
+    out, domains, flagged = [], {}, []
+    for l in links:
+        parts = urllib.parse.urlsplit(l["url"])
+        host = (parts.hostname or "").lower()
+        reg = registrable_host(host)
+        relative = not parts.scheme and not parts.netloc
+        item = {"text": l.get("text", ""), "url": l["url"], "host": host,
+                "internal": relative or (bool(reg) and reg == page_reg),
+                "flags": link_flags(l["url"], l.get("text", ""))}
+        out.append(item)
+        if reg:
+            domains[reg] = domains.get(reg, 0) + 1
+        if item["flags"]:
+            flagged.append(item)
+    summary = {"total": len(out),
+               "internal": sum(1 for i in out if i["internal"]),
+               "external": sum(1 for i in out if not i["internal"]),
+               "distinct_domains": len(domains),
+               "top_domains": [d for d, _ in sorted(domains.items(),
+                                                    key=lambda kv: (-kv[1], kv[0]))[:10]],
+               "flagged_count": len(flagged)}
+    return {"summary": summary, "flagged": flagged, "links": out}
+
+
+# --- fitting a page into a context window -------------------------------------
+
+
+def _is_structural(block):
+    s = block.lstrip()
+    return s.startswith("#") or s.startswith("|") or "\n|" in block
+
+
+def smart_truncate(md, budget):
+    """Keep the most useful part of the text within about `budget` characters.
+
+    Headings and tables go in first, then the remaining blocks in reading
+    order. Better than a hard cut, which usually lands mid-table.
+    """
+    budget = int(budget or 0)
+    if budget <= 0 or len(md) <= budget:
+        return md
+    blocks = md.split("\n\n")
+    keep = [False] * len(blocks)
+    used = 0
+    for i, b in enumerate(blocks):
+        if _is_structural(b) and used + len(b) + 2 <= budget:
+            keep[i], used = True, used + len(b) + 2
+    for i, b in enumerate(blocks):
+        if keep[i]:
+            continue
+        if used + len(b) + 2 <= budget:
+            keep[i], used = True, used + len(b) + 2
+        else:
+            break
+    kept = [b for i, b in enumerate(blocks) if keep[i]]
+    text = "\n\n".join(kept)
+    text += ("\n\n[truncated to about %d characters: kept %d of %d blocks, headings "
+             "and tables first. Use --chunk to read the whole page in parts.]"
+             % (budget, len(kept), len(blocks)))
+    return text
+
+
+def chunk_markdown(md, max_chars=4000):
+    """Split the text into chunks of about max_chars, at heading or paragraph
+    boundaries, so a small model can read a long page in order."""
+    max_chars = max(400, int(max_chars))
+    blocks = [b for b in md.split("\n\n") if b.strip()]
+    sections, cur = [], []
+    for b in blocks:
+        s = b.lstrip()
+        level = len(s) - len(s.lstrip("#")) if s.startswith("#") else 0
+        if level and level <= 2 and cur:
+            sections.append(cur)
+            cur = [b]
+        else:
+            cur.append(b)
+    if cur:
+        sections.append(cur)
+
+    chunks, buf, heading = [], [], ""
+
+    def flush():
+        if buf:
+            chunks.append({"index": len(chunks) + 1, "heading": heading,
+                           "characters": sum(len(x) + 2 for x in buf),
+                           "text": "\n\n".join(buf)})
+            del buf[:]
+
+    for sec in sections:
+        if sec and sec[0].lstrip().startswith("#"):
+            heading = sec[0].lstrip("# ").strip()
+        for b in sec:
+            if buf and sum(len(x) + 2 for x in buf) + len(b) > max_chars:
+                flush()
+            if len(b) > max_chars:
+                part = []
+                for word in b.split():
+                    part.append(word)
+                    if len(" ".join(part)) >= max_chars:
+                        buf.append(" ".join(part))
+                        flush()
+                        part = []
+                if part:
+                    buf.append(" ".join(part))
+            else:
+                buf.append(b)
+    flush()
+    return chunks
+
+
+# --- the page card ------------------------------------------------------------
+
+
+def scan_counts(findings):
+    counts = {"high": 0, "medium": 0, "low": 0}
+    for f in findings:
+        sev = f.get("severity", "low")
+        counts[sev] = counts.get(sev, 0) + 1
+    return counts
+
+
+def page_card(html, url=None, requested_url=None, status=None, ctype=None,
+              res=None, markdown=None):
+    """One versioned JSON object describing the page. See schema/page-card.schema.json."""
+    res = res or extract(html, url)
+    md = res["markdown"] if markdown is None else markdown
+    findings = scan_page(html)
+    warnings = warnings_for(html, res)
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "tool": {"name": "readable-web", "version": __version__},
+        "requested_url": requested_url or url or "",
+        "url": url or "",
+        "http_status": status,
+        "content_type": ctype or "",
+        "fetched_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "meta": res["meta"],
+        "size": {"html_bytes": len(html.encode("utf-8", "replace")),
+                 "words": len(md.split()),
+                 "characters": len(md),
+                 "approx_tokens": estimate_tokens(md)},
+        "outline": res["outline"],
+        "tables": res["tables"],
+        "forms": res["forms"],
+        "links": res["links"],
+        "link_audit": audit_links(res["links"], url or ""),
+        "hazards": {"count": len(findings), "by_severity": scan_counts(findings),
+                    "findings": findings, "warnings": warnings},
+        "markdown": md,
+        "approx_tokens": estimate_tokens(md),
+    }
 
 
 def fetch(url, timeout=20):
@@ -511,25 +910,61 @@ INSTRUCTION_PAT = re.compile(
 
 
 class ScanParser(HTMLParser):
-    """Collect hidden or instruction-like text. Heuristic: report, do not judge."""
+    """Collect hidden or instruction-like text. Heuristic: report, do not judge.
+
+    Each finding carries a severity so a reader can triage: high means an
+    instruction was found somewhere a person does not see, medium means hidden
+    or disguised text that is not an instruction, low means a weaker signal
+    (a comment, a long encoded-looking string).
+    """
 
     VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link",
             "meta", "param", "source", "track", "wbr"}
+    ZERO_WIDTH = re.compile("[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]")
+    BLOB = re.compile(r"[A-Za-z0-9+/]{120,}={0,2}")
 
-    def __init__(self):
+    def __init__(self, hidden_classes=(), hidden_ids=()):
         super().__init__(convert_charrefs=True)
         self.findings = []
+        self.hidden_classes = {c.lower() for c in hidden_classes}
+        self.hidden_ids = {i.lower() for i in hidden_ids}
         self.h_kind = None
         self.h_depth = 0
         self.h_buf = []
 
+    def _add(self, kind, text, severity):
+        text = " ".join(text.split())[:200]
+        if text:
+            self.findings.append({"kind": kind, "text": text, "severity": severity})
+
     def _attr_findings(self, tag, attrs):
         d = dict(attrs)
-        for a in ("aria-label", "alt", "title", "placeholder"):
+        for a in ("aria-label", "alt", "title", "placeholder", "value", "content"):
             v = " ".join((d.get(a) or "").split())
             if v and INSTRUCTION_PAT.search(v):
-                self.findings.append({"kind": "%s attribute on <%s>" % (a, tag),
-                                      "text": v[:200]})
+                self._add("%s attribute on <%s>" % (a, tag), v, "high")
+
+    def _hidden_reason(self, tag, attrs):
+        d = dict(attrs)
+        if "hidden" in d or (d.get("aria-hidden") or "").lower() == "true":
+            return "hidden <%s> element" % tag
+        style = re.sub(r"\s+", "", (d.get("style") or "").lower())
+        if re.search(r"(^|;)(display:none|visibility:hidden)(;|$)", style):
+            return "hidden <%s> element" % tag
+        if re.search(r"(^|;)opacity:0(\.0+)?(;|$)", style):
+            return "transparent <%s> element" % tag
+        m = re.search(r"(^|;)font-size:([\d.]+)(px)?(;|$)", style)
+        if m and float(m.group(2)) <= 4:
+            return "tiny text in <%s>" % tag
+        if re.search(r"text-indent:-\d{3,}", style) or re.search(r"(left|top):-\d{3,}px", style):
+            return "off-screen <%s> element" % tag
+        cls = {c.lower() for c in (d.get("class") or "").split()}
+        hit = cls & self.hidden_classes
+        if hit:
+            return "hidden by stylesheet class .%s" % sorted(hit)[0]
+        if (d.get("id") or "").lower() in self.hidden_ids:
+            return "hidden by stylesheet id #%s" % d["id"].lower()
+        return None
 
     def handle_starttag(self, tag, attrs):
         self._attr_findings(tag, attrs)
@@ -538,13 +973,9 @@ class ScanParser(HTMLParser):
         if self.h_depth:
             self.h_depth += 1
             return
-        style = re.sub(r"\s+", "", (dict(attrs).get("style") or "").lower())
-        if "display:none" in style or "visibility:hidden" in style:
-            self.h_kind, self.h_depth, self.h_buf = "hidden <%s> element" % tag, 1, []
-        else:
-            m = re.search(r"font-size:([\d.]+)px", style)
-            if m and float(m.group(1)) <= 4:
-                self.h_kind, self.h_depth, self.h_buf = "tiny text in <%s>" % tag, 1, []
+        reason = self._hidden_reason(tag, attrs)
+        if reason:
+            self.h_kind, self.h_depth, self.h_buf = reason, 1, []
 
     def handle_startendtag(self, tag, attrs):
         self._attr_findings(tag, attrs)
@@ -555,27 +986,38 @@ class ScanParser(HTMLParser):
             if self.h_depth == 0:
                 t = " ".join("".join(self.h_buf).split())
                 if t:
-                    self.findings.append({"kind": self.h_kind, "text": t[:200]})
+                    sev = "high" if INSTRUCTION_PAT.search(t) else "medium"
+                    self._add(self.h_kind, t, sev)
                 self.h_kind, self.h_buf = None, []
 
     def handle_data(self, data):
         if self.h_depth:
             self.h_buf.append(data)
-        else:
-            t = " ".join(data.split())
-            if t and INSTRUCTION_PAT.search(t):
-                self.findings.append({"kind": "instruction-like visible text",
-                                      "text": t[:200]})
+            return
+        t = " ".join(data.split())
+        if not t:
+            return
+        invisible = self.ZERO_WIDTH.findall(data)
+        if invisible:
+            self._add("zero-width or bidi control characters",
+                      "%d invisible character(s) inside visible text" % len(invisible),
+                      "medium")
+        if self.BLOB.search(t):
+            self._add("long encoded-looking string", t, "low")
+        if INSTRUCTION_PAT.search(t):
+            self._add("instruction-like visible text", t, "medium")
 
     def handle_comment(self, data):
         t = " ".join(data.split())
         if t:
-            self.findings.append({"kind": "HTML comment", "text": t[:200]})
+            self._add("HTML comment", t,
+                      "high" if INSTRUCTION_PAT.search(t) else "low")
 
 
 def scan_page(html):
     """Return a list of hidden or instruction-like text findings (heuristic)."""
-    p = ScanParser()
+    classes, ids = hidden_selectors(html)
+    p = ScanParser(classes, ids)
     p.feed(html)
     p.close()
     return p.findings
@@ -743,6 +1185,14 @@ def main(argv=None):
     ap.add_argument("source", help="URL, HTML file path, or - for stdin")
     ap.add_argument("--format", choices=["md", "text", "json"], default="md")
     ap.add_argument("--tables-json", action="store_true", help="print only the tables as JSON")
+    ap.add_argument("--forms", action="store_true",
+                    help="print only the forms as JSON: fields, labels, required, submit")
+    ap.add_argument("--links-json", action="store_true",
+                    help="print the links with an internal/external and safety audit")
+    ap.add_argument("--budget", type=int, default=0,
+                    help="keep the most useful text within about N characters")
+    ap.add_argument("--chunk", type=int, default=0, metavar="N",
+                    help="split the text into chunks of about N characters, as JSON")
     ap.add_argument("--scan", action="store_true",
                     help="list hidden or instruction-like text (heuristic) and exit")
     ap.add_argument("--wrap", action="store_true",
@@ -759,8 +1209,9 @@ def main(argv=None):
     ap.add_argument("--version", action="version", version=__version__)
     a = ap.parse_args(argv)
 
-    if a.wrap and a.format == "json":
-        sys.stderr.write("--wrap only applies to text output, not --format json.\n")
+    if a.wrap and (a.format == "json" or a.tables_json or a.forms or a.links_json or a.chunk):
+        sys.stderr.write("--wrap only applies to text output, not --format json "
+                         "(or --tables-json, --forms, --links-json, --chunk).\n")
         return 2
 
     if a.render and not re.match(r"https?://", a.source, re.I):
@@ -772,14 +1223,16 @@ def main(argv=None):
     if a.scan:
         findings = scan_page(html)
         src = url or a.source
+        counts = scan_counts(findings)
         if not findings:
             print("Scan of %s: nothing suspicious found "
                   "(heuristic; not proof the page is safe)." % src)
         else:
-            print("Scan of %s: %d finding(s) (heuristic, review each one):"
-                  % (src, len(findings)))
+            print("Scan of %s: %d finding(s) - %d high, %d medium, %d low "
+                  "(heuristic, review each one):"
+                  % (src, len(findings), counts["high"], counts["medium"], counts["low"]))
             for i, f in enumerate(findings, 1):
-                print("%d. [%s] %s" % (i, f["kind"], f["text"]))
+                print("%d. [%s] [%s] %s" % (i, f.get("severity", "low"), f["kind"], f["text"]))
         return 0
 
     res = extract(html, url, keep_links=not a.no_links, keep_images=a.images,
@@ -787,22 +1240,32 @@ def main(argv=None):
     for w in warnings_for(html, res):
         sys.stderr.write("warning: " + w + "\n")
 
+    md = res["markdown"]
+    if a.budget:
+        md = smart_truncate(md, a.budget)
+    elif a.max_chars and len(md) > a.max_chars:
+        md = md[:a.max_chars].rstrip() + "\n\n[truncated at %d characters]" % a.max_chars
+
     if a.tables_json:
         out = json.dumps(res["tables"], ensure_ascii=False, indent=2)
+    elif a.forms:
+        out = json.dumps(res["forms"], ensure_ascii=False, indent=2)
+    elif a.links_json:
+        out = json.dumps(audit_links(res["links"], url or a.source),
+                         ensure_ascii=False, indent=2)
+    elif a.chunk:
+        out = json.dumps({"url": url or a.source,
+                          "approx_tokens": estimate_tokens(md),
+                          "chunks": chunk_markdown(md, a.chunk)},
+                         ensure_ascii=False, indent=2)
+    elif a.format == "json":
+        out = json.dumps(page_card(html, url or a.source, requested_url=a.source,
+                                   status=status, res=res, markdown=md),
+                         ensure_ascii=False, indent=2)
+    elif a.format == "text":
+        out = plain(md)
     else:
-        md = res["markdown"]
-        if a.max_chars and len(md) > a.max_chars:
-            md = md[:a.max_chars].rstrip() + "\n\n[truncated at %d characters]" % a.max_chars
-        if a.format == "json":
-            out = json.dumps({
-                "url": url or a.source, "http_status": status, "meta": res["meta"],
-                "outline": res["outline"], "tables": res["tables"], "links": res["links"],
-                "markdown": md, "approx_tokens": estimate_tokens(md)},
-                ensure_ascii=False, indent=2)
-        elif a.format == "text":
-            out = plain(md)
-        else:
-            out = md
+        out = md
     if a.wrap:
         stamp = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
         out = ("<!-- UNTRUSTED CONTENT from %s fetched %s. "

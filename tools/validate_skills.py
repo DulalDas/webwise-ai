@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Validate the skills: every skills/*/SKILL.md has frontmatter with a name
-matching its directory and a description of at least 20 characters."""
+matching its directory, a description of at least 20 characters, and the
+credit line the project owner asks for."""
 import os
 import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKILLS = os.path.join(ROOT, "skills")
+CREDIT = ("Created by", "Dulal Das")
+FACEBOOK = "https://www.facebook.com/share/1CJkZsQtna/"
 
 
 def main():
@@ -34,6 +37,10 @@ def main():
             problems.append("%s: frontmatter name %r does not match the directory" % (d, name))
         if len(desc) < 20:
             problems.append("%s: description missing or too short" % d)
+        if not all(part in text for part in CREDIT):
+            problems.append("%s: missing the credit line 'Created by Dulal Das'" % d)
+        if FACEBOOK not in text:
+            problems.append("%s: missing the credit link %s" % (d, FACEBOOK))
     if problems:
         for p in problems:
             print("PROBLEM: %s" % p)
