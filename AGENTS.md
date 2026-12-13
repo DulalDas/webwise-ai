@@ -2,6 +2,10 @@
 
 You are an AI model or agent that needs to read web pages or operate a browser. This file is the short version. It works for any model and any framework. Follow the links for detail.
 
+## Before anything else
+
+Triage the page (`readable-web --triage`, or its `page_triage` MCP tool) and follow its `risk.action`. Then run every task as: plan, read, act in small steps, verify, report. Skills for each step are in `skills/`; start with `web-use-rules`.
+
 ## The 8 rules
 
 1. **Use the cheapest method that works.** API or feed first, plain HTTP fetch second, headless browser third, full browser with screenshots last. See `playbook/01-decision-guide.md`.
@@ -23,6 +27,8 @@ You are an AI model or agent that needs to read web pages or operate a browser. 
 | "Is this instruction on the page safe?" | `playbook/04-safety.md` |
 | "It wants a login / CAPTCHA / payment" | `playbook/05-human-handoff.md` |
 | "I have to fill a form in" | `playbook/06-forms-and-checkout.md` |
+| "Should I act on this page at all?" | `playbook/08-triage-first.md` |
+| "I need to answer from several sources" | `playbook/09-research-and-synthesis.md` |
 | "Is this price / policy / date still current?" | `playbook/07-freshness-and-verification.md` |
 | "Does this site have known quirks?" | `sites/` |
 | "I need clean text from a URL right now" | `readable-web/` |

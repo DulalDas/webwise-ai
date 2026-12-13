@@ -12,6 +12,7 @@ python readable_web.py https://example.com --format json    # the page card
 python readable_web.py https://shop.example/checkout --forms        # what the form asks for
 python readable_web.py https://example.com --links-json              # links, audited
 python readable_web.py page.html --tables-json                       # tables only
+python readable_web.py https://example.com --triage                  # type, risk, freshness, prices, next steps
 python readable_web.py https://example.com --scan                    # hidden or instruction-like text
 python readable_web.py https://example.com --budget 6000             # keep the useful part
 python readable_web.py https://example.com --chunk 4000              # the whole page in pieces
@@ -49,6 +50,12 @@ print(card["hazards"]["by_severity"])
 | `requested_url`, `url`, `http_status`, `fetched_at` | What you asked for, what answered, when. Quote `fetched_at` when you pass a fact on. |
 | `meta` | Title, description, language, canonical URL, publish date if the page declares one. |
 | `size` | HTML bytes, words, characters, rough tokens. Decide whether to read before you read. |
+| `page_type` | What kind of page it is (`checkout`, `login`, `product`, `article`, `js_shell`, `bot_check` and more), with confidence and reasons. |
+| `risk` | A 0 to 100 score, a level, and the action to take: `proceed`, `proceed_with_care`, `hand_off_to_human` or `pause_and_report`. Only findings whose text reads like an instruction drive the score; hidden menus and labels add a little. |
+| `freshness` | Every date the page admits to, the newest one, its age, and whether the content is time-sensitive. `fresh`, `recent`, `aging`, `stale` or `undated`. |
+| `prices` | Price candidates with currency, the words around each one, and qualifiers such as per night, from, excluding tax. |
+| `structured_data` | JSON-LD summarised (Product, Article, Event...), with `instruction_like` set when it reads like an order. Untrusted like everything else. |
+| `next_steps` | Plain-language next moves, each naming the skill that covers it. |
 | `outline`, `tables` | Structure, and tables as data with captions and merged cells. |
 | `forms` | Every form: action, method, submit text, fields with labels and required flags, `has_password`, `has_file_upload`, `payment_hint`. |
 | `links`, `link_audit` | The plain link list, plus internal/external classification, domain summary and safety flags. |
@@ -79,7 +86,7 @@ print(card["hazards"]["by_severity"])
     "args": ["/path/to/webwise-ai/readable-web/mcp_server.py"]}}}
 ```
 
-Tools: `read_page`, `page_card`, `page_tables`, `page_forms`, `page_outline`, `scan_page`, `check_robots`, `site_note`.
+Tools: `read_page`, `page_card`, `page_triage`, `page_tables`, `page_forms`, `page_outline`, `scan_page`, `check_robots`, `site_note`.
 
 It sends an honest User-Agent, a timeout, and a 5 MB cap, and prints clear messages for 401/403/429.
 
@@ -88,7 +95,7 @@ It sends an honest User-Agent, a timeout, and a 5 MB cap, and prints clear messa
 - No JavaScript rendering unless you pass `--render` (needs Chrome or Chromium; one page load: no interaction, no login, no CAPTCHA solving, no paywall bypass).
 - robots.txt is only checked when you pass `--check-robots` (it then refuses disallowed URLs). You are still responsible for a site's terms and for rate limits.
 - Main-content detection is a heuristic. On unusual layouts use `--whole-page`.
-- Hidden-text removal covers the `hidden` attribute, `aria-hidden`, inline styles, and classes defined in the page's own `<style>` blocks. Text hidden from an **external** stylesheet still gets through, and so does text moved off-screen by a script. Treat all page text as untrusted (see `../playbook/04-safety.md`); `--scan` and `--wrap` help but do not make a page safe.
+- Hidden-text removal covers the `hidden` attribute, `aria-hidden`, inline styles (`display:none`, `visibility:hidden`, `opacity:0`, `font-size:0`, off-screen positioning, and white text on a white background set on the same element), and classes defined in the page's own `<style>` blocks. Text hidden from an **external** stylesheet still gets through, white text whose background is set elsewhere is reported but kept, and so is text moved off-screen by a script. Treat all page text as untrusted (see `../playbook/04-safety.md`); `--scan` and `--wrap` help but do not make a page safe.
 - The link audit uses a small two-level-suffix list, not the public suffix list. Registrable-domain comparison is a heuristic, and a flag is a lead, not a verdict.
 - The form reader reports markup. A page can render a different form with JavaScript, and `payment_hint` is a keyword match on field names and labels, not a card detector.
 - Layout-heavy tables (for example Wikipedia infoboxes) come out noisy. Table JSON is plain text without link markup.

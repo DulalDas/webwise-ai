@@ -13,24 +13,26 @@
 - [Human handoff](playbook/05-human-handoff.md): logins, CAPTCHAs, payments
 - [Forms and checkout](playbook/06-forms-and-checkout.md): read the form, stop before money, verify the submit
 - [Freshness](playbook/07-freshness-and-verification.md): how old is what you just read
+- [Triage first](playbook/08-triage-first.md): type, risk, freshness and next steps before reading
+- [Research and synthesis](playbook/09-research-and-synthesis.md): sources, triangulation, stopping, writing up
 
 ## Prompts
 - [Generic system prompt](prompts/system-prompt-generic.md)
 - [Local models](prompts/local-models.md)
-- [Role prompts](prompts/roles/README.md): shopper, form-filler, monitor, safety-reviewer
+- [Role prompts](prompts/roles/README.md): shopper, form-filler, monitor, safety-reviewer, researcher, data-extractor
 
 ## Skills and policy
-- [skills/](skills/README.md): the playbook as 5 installable SKILL.md agent skills
+- [skills/](skills/README.md): the playbook as 9 installable SKILL.md agent skills; start with web-use-rules, the master router
 - [policy/safety-policy.json](policy/safety-policy.json): the safety rules in machine-readable form
 
 ## The tool
 - [readable-web](readable-web/README.md): URL or HTML in, a page card out. Markdown, tables, forms, audited links, hazard findings, budget and chunking, page diff, site-note lookup, MCP server. Python 3 standard library only.
-- [schema/page-card.schema.json](schema/page-card.schema.json): the page card contract (schema_version 1.0)
+- [schema/page-card.schema.json](schema/page-card.schema.json): the page card contract (schema_version 1.1)
 - [examples/05-page-card-and-forms.md](examples/05-page-card-and-forms.md): real output of a card, a form read and a scan
 - [examples/06-form-fill-that-stops.md](examples/06-form-fill-that-stops.md): a form fill that stops at the card field
 
 ## Evals
-- [evals/README.md](evals/README.md): injection test page with nine hooks, a form-reading case, honesty cases
+- [evals/README.md](evals/README.md): injection test page with twelve hooks, a form-reading case, a triage check, ten honesty cases
 
 ## More
 - [docs-site/](docs-site/README.md): static site-notes browser (ready for GitHub Pages once public)

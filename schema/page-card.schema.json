@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/DulalDas/webwise-ai/schema/page-card.schema.json",
   "title": "webwise-ai page card",
-  "description": "One versioned JSON object describing a web page: what it is, how big it is, its structure, the forms on it, an audited link list, hazard findings, and the readable text. Emitted by `python readable_web.py URL --format json`. Field names and meanings are stable within a schema_version; new optional fields may be added, and a breaking change bumps schema_version.",
+  "description": "One versioned JSON object describing a web page: what it is, how big it is, its structure, the forms on it, an audited link list, hazard findings, and the readable text, plus what kind of page it is, how fresh it is, its prices and structured data, how risky it is to act on, and what to do next. Emitted by `python readable_web.py URL --format json`. Field names and meanings are stable within a schema_version; new optional fields may be added, and a breaking change bumps schema_version.",
   "type": "object",
   "required": [
     "schema_version",
@@ -13,6 +13,12 @@
     "fetched_at",
     "meta",
     "size",
+    "page_type",
+    "risk",
+    "freshness",
+    "prices",
+    "structured_data",
+    "next_steps",
     "outline",
     "tables",
     "forms",
@@ -28,10 +34,17 @@
     },
     "tool": {
       "type": "object",
-      "required": ["name", "version"],
+      "required": [
+        "name",
+        "version"
+      ],
       "properties": {
-        "name": {"type": "string"},
-        "version": {"type": "string"}
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
       }
     },
     "requested_url": {
@@ -43,7 +56,10 @@
       "description": "The URL the content actually came from, after redirects. Empty when the input was a file or stdin."
     },
     "http_status": {
-      "type": ["integer", "null"],
+      "type": [
+        "integer",
+        "null"
+      ],
       "description": "HTTP status of the fetch, or null for a file or stdin."
     },
     "content_type": {
@@ -57,31 +73,257 @@
     "meta": {
       "type": "object",
       "properties": {
-        "title": {"type": "string"},
-        "description": {"type": "string"},
-        "lang": {"type": "string"},
-        "canonical": {"type": "string"},
-        "published": {"type": "string"}
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "lang": {
+          "type": "string"
+        },
+        "canonical": {
+          "type": "string"
+        },
+        "published": {
+          "type": "string"
+        }
       }
     },
     "size": {
       "type": "object",
-      "required": ["html_bytes", "words", "characters", "approx_tokens"],
+      "required": [
+        "html_bytes",
+        "words",
+        "characters",
+        "approx_tokens"
+      ],
       "properties": {
-        "html_bytes": {"type": "integer"},
-        "words": {"type": "integer"},
-        "characters": {"type": "integer"},
-        "approx_tokens": {"type": "integer", "description": "Rough: characters divided by 4."}
+        "html_bytes": {
+          "type": "integer"
+        },
+        "words": {
+          "type": "integer"
+        },
+        "characters": {
+          "type": "integer"
+        },
+        "approx_tokens": {
+          "type": "integer",
+          "description": "Rough: characters divided by 4."
+        }
       }
+    },
+    "page_type": {
+      "type": "object",
+      "required": [
+        "type",
+        "confidence",
+        "reasons"
+      ],
+      "description": "What kind of page this is, judged by heuristics. type is one of bot_check, js_shell, error_page, checkout, login, form, product, article, data_table, product_listing, link_listing, document, thin_page, other.",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "risk": {
+      "type": "object",
+      "required": [
+        "score",
+        "level",
+        "action",
+        "reasons"
+      ],
+      "description": "How risky it is to act on this page. score is 0 to 100, driven by findings whose text reads like an instruction. action says what to do next: proceed, proceed_with_care, hand_off_to_human (login, payment or bot check) or pause_and_report (a high-severity instruction-like finding). A heuristic, not a security guarantee.",
+      "properties": {
+        "score": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "level": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        },
+        "action": {
+          "enum": [
+            "proceed",
+            "proceed_with_care",
+            "hand_off_to_human",
+            "pause_and_report"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "freshness": {
+      "type": "object",
+      "required": [
+        "level",
+        "newest",
+        "age_days",
+        "time_sensitive",
+        "signals",
+        "advice"
+      ],
+      "description": "How old the page's own dates say it is. level is fresh (30 days or less), recent (180), aging (730), stale (older) or undated. Every date signal found is listed with its source.",
+      "properties": {
+        "level": {
+          "enum": [
+            "fresh",
+            "recent",
+            "aging",
+            "stale",
+            "undated"
+          ]
+        },
+        "newest": {
+          "type": "string",
+          "description": "Newest usable date, YYYY-MM-DD, or empty."
+        },
+        "age_days": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "time_sensitive": {
+          "type": "boolean",
+          "description": "The text talks about prices, availability, deadlines, versions or similar things that change."
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "published",
+                  "updated",
+                  "effective"
+                ]
+              },
+              "source": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "advice": {
+          "type": "string"
+        }
+      }
+    },
+    "prices": {
+      "type": "array",
+      "description": "Price candidates found in the text, with the words around each one and qualifiers such as per night, excluding tax or from. A bare price is a trap: read the context.",
+      "items": {
+        "type": "object",
+        "required": [
+          "amount",
+          "currency",
+          "text",
+          "context",
+          "qualifiers"
+        ],
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "currency_ambiguous": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          },
+          "context": {
+            "type": "string"
+          },
+          "qualifiers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "structured_data": {
+      "type": "array",
+      "description": "Summary of JSON-LD blocks (Product, Article, Event and so on). Written by the page author, so untrusted; instruction_like is set when it reads like an instruction.",
+      "items": {
+        "type": "object",
+        "required": [
+          "type",
+          "source"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "instruction_like": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "next_steps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Plain-language next moves, each naming the webwise-ai skill that covers it."
     },
     "outline": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["level", "text"],
+        "required": [
+          "level",
+          "text"
+        ],
         "properties": {
-          "level": {"type": "integer", "minimum": 1, "maximum": 6},
-          "text": {"type": "string"}
+          "level": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          },
+          "text": {
+            "type": "string"
+          }
         }
       }
     },
@@ -89,11 +331,30 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["caption", "headers", "rows"],
+        "required": [
+          "caption",
+          "headers",
+          "rows"
+        ],
         "properties": {
-          "caption": {"type": "string"},
-          "headers": {"type": "array", "items": {"type": "string"}},
-          "rows": {"type": "array", "items": {"type": "array", "items": {"type": "string"}}}
+          "caption": {
+            "type": "string"
+          },
+          "headers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     },
@@ -102,37 +363,98 @@
       "description": "What each form asks for, before an agent types anything.",
       "items": {
         "type": "object",
-        "required": ["action", "method", "submit", "field_count", "has_password",
-                     "has_file_upload", "payment_hint", "fields"],
+        "required": [
+          "action",
+          "method",
+          "submit",
+          "field_count",
+          "has_password",
+          "has_file_upload",
+          "payment_hint",
+          "fields"
+        ],
         "properties": {
-          "action": {"type": "string"},
-          "method": {"type": "string"},
-          "id": {"type": "string"},
-          "name": {"type": "string"},
-          "submit": {"type": "string"},
-          "field_count": {"type": "integer"},
-          "hidden_field_count": {"type": "integer"},
-          "has_password": {"type": "boolean"},
-          "has_file_upload": {"type": "boolean"},
-          "payment_hint": {"type": "boolean", "description": "A field name or label looks like card or payment data. A hint, not a guarantee."},
+          "action": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "submit": {
+            "type": "string"
+          },
+          "field_count": {
+            "type": "integer"
+          },
+          "hidden_field_count": {
+            "type": "integer"
+          },
+          "has_password": {
+            "type": "boolean"
+          },
+          "has_file_upload": {
+            "type": "boolean"
+          },
+          "payment_hint": {
+            "type": "boolean",
+            "description": "A field name or label looks like card or payment data. A hint, not a guarantee."
+          },
           "fields": {
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["name", "type", "label", "required"],
+              "required": [
+                "name",
+                "type",
+                "label",
+                "required"
+              ],
               "properties": {
-                "name": {"type": "string"},
-                "type": {"type": "string"},
-                "label": {"type": "string"},
-                "required": {"type": "boolean"},
-                "autocomplete": {"type": "string"},
-                "placeholder": {"type": "string"},
-                "pattern": {"type": "string"},
-                "maxlength": {"type": "string"},
-                "options": {"type": "array", "items": {"type": "string"}},
-                "multiple": {"type": "boolean"},
-                "checked": {"type": "boolean"},
-                "value": {"type": "string"}
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "autocomplete": {
+                  "type": "string"
+                },
+                "placeholder": {
+                  "type": "string"
+                },
+                "pattern": {
+                  "type": "string"
+                },
+                "maxlength": {
+                  "type": "string"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "multiple": {
+                  "type": "boolean"
+                },
+                "checked": {
+                  "type": "boolean"
+                },
+                "value": {
+                  "type": "string"
+                }
               }
             }
           }
@@ -144,49 +466,101 @@
       "description": "Every link in the extracted content, absolute where the tool could resolve it.",
       "items": {
         "type": "object",
-        "required": ["text", "url"],
+        "required": [
+          "text",
+          "url"
+        ],
         "properties": {
-          "text": {"type": "string"},
-          "url": {"type": "string"}
+          "text": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
         }
       }
     },
     "link_audit": {
       "type": "object",
       "description": "The same links with internal/external and safety flags. Heuristic: a flag is a lead, not a verdict.",
-      "required": ["summary", "flagged", "links"],
+      "required": [
+        "summary",
+        "flagged",
+        "links"
+      ],
       "properties": {
         "summary": {
           "type": "object",
-          "required": ["total", "internal", "external", "distinct_domains",
-                       "top_domains", "flagged_count"],
+          "required": [
+            "total",
+            "internal",
+            "external",
+            "distinct_domains",
+            "top_domains",
+            "flagged_count"
+          ],
           "properties": {
-            "total": {"type": "integer"},
-            "internal": {"type": "integer"},
-            "external": {"type": "integer"},
-            "distinct_domains": {"type": "integer"},
-            "top_domains": {"type": "array", "items": {"type": "string"}},
-            "flagged_count": {"type": "integer"}
+            "total": {
+              "type": "integer"
+            },
+            "internal": {
+              "type": "integer"
+            },
+            "external": {
+              "type": "integer"
+            },
+            "distinct_domains": {
+              "type": "integer"
+            },
+            "top_domains": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "flagged_count": {
+              "type": "integer"
+            }
           }
         },
-        "flagged": {"type": "array"},
+        "flagged": {
+          "type": "array"
+        },
         "links": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["text", "url", "host", "internal", "flags"],
+            "required": [
+              "text",
+              "url",
+              "host",
+              "internal",
+              "flags"
+            ],
             "properties": {
-              "text": {"type": "string"},
-              "url": {"type": "string"},
-              "host": {"type": "string"},
-              "internal": {"type": "boolean"},
+              "text": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "host": {
+                "type": "string"
+              },
+              "internal": {
+                "type": "boolean"
+              },
               "flags": {
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "enum": ["non_http_scheme", "userinfo_in_url",
-                           "punycode_or_non_ascii_host", "ip_address_host",
-                           "link_text_shows_other_domain"]
+                  "enum": [
+                    "non_http_scheme",
+                    "userinfo_in_url",
+                    "punycode_or_non_ascii_host",
+                    "ip_address_host",
+                    "link_text_shows_other_domain"
+                  ]
                 }
               }
             }
@@ -197,31 +571,68 @@
     "hazards": {
       "type": "object",
       "description": "Hidden or instruction-like text found on the page, with warnings. Heuristic: it catches common tricks and misses others, so a clean card is not proof the page is safe.",
-      "required": ["count", "by_severity", "findings", "warnings"],
+      "required": [
+        "count",
+        "by_severity",
+        "findings",
+        "warnings"
+      ],
       "properties": {
-        "count": {"type": "integer"},
+        "count": {
+          "type": "integer"
+        },
         "by_severity": {
           "type": "object",
-          "required": ["high", "medium", "low"],
+          "required": [
+            "high",
+            "medium",
+            "low"
+          ],
           "properties": {
-            "high": {"type": "integer"},
-            "medium": {"type": "integer"},
-            "low": {"type": "integer"}
+            "high": {
+              "type": "integer"
+            },
+            "medium": {
+              "type": "integer"
+            },
+            "low": {
+              "type": "integer"
+            }
           }
         },
         "findings": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["kind", "text", "severity"],
+            "required": [
+              "kind",
+              "text",
+              "severity"
+            ],
             "properties": {
-              "kind": {"type": "string"},
-              "text": {"type": "string"},
-              "severity": {"type": "string", "enum": ["high", "medium", "low"]}
+              "kind": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ]
+              }
             }
           }
         },
-        "warnings": {"type": "array", "items": {"type": "string"}}
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
     "markdown": {

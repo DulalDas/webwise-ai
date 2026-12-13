@@ -19,6 +19,10 @@ import textwrap
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+sys.path.insert(0, os.path.join(ROOT, "readable-web"))
+import readable_web  # noqa: E402  the version in the window title comes from the tool
+
+VERSION = readable_web.__version__
 FONT = os.environ.get("FONT", "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf")
 TOOL = "python readable-web/readable_web.py"
 
@@ -98,7 +102,8 @@ def main():
         d.rectangle((0, 0, W - 1, 34), fill=PANEL)
         for i, c in enumerate([(255, 95, 86), (255, 189, 46), (39, 201, 63)]):
             d.ellipse((14 + i * 22, 12, 24 + i * 22, 22), fill=c)
-        d.text((W // 2 - 96, 10), "readable-web 2.0, real run", font=font, fill=DIM)
+        title = "readable-web %s, real run" % VERSION
+        d.text(((W - font.getlength(title)) / 2, 10), title, font=font, fill=DIM)
         y = 46
         for text, col, is_cmd in rows[-visible:]:
             d.text((14, y), text, font=bold if is_cmd else font, fill=col)

@@ -2,6 +2,35 @@
 
 Dates are the day the change was pushed. Version numbers are for the whole repository; `readable-web` carries the same number.
 
+## 2.1.0 - 2026-12-12
+
+**readable-web**
+
+- **Triage.** `--triage` and the MCP tool `page_triage` return a compact summary: page type, risk (score, level, action), freshness, prices, forms, hazards and next steps.
+- **Page card 1.1** adds `page_type`, `risk`, `freshness`, `prices`, `structured_data` and `next_steps`. The schema is updated, and `tools/check_schema.py` fails CI when the card's top-level fields drift from it.
+- **Risk scoring counts instructions, not hiding.** Only findings whose text reads like an instruction drive the score and `pause_and_report`; hidden menus, accessibility labels and layout wrappers add a little and never pause a task on their own, so an ordinary article reads as `proceed`.
+- **Freshness** collects every date signal (meta tags, JSON-LD, labelled text), ignores future dates for age, and says when time-sensitive content is old or undated.
+- **Prices** come with their context and qualifiers (per night, from, excluding tax); `$` is marked ambiguous.
+- **Scanner:** white-on-white text (reported when it reads like an instruction, and dropped from the extracted text when the element sets both the white colour and the white background), instructions inside JSON-LD, "do not tell the user", exfiltration and role-reset phrasing. Script and style text is no longer scanned as visible text.
+- 30 new tests (87 in total).
+
+**Policy, prompts, playbook, evals**
+
+- `policy/safety-policy.json` v2: risk tiers, stop-conditions, untrusted sources, triage-to-action map, and new rules (irreversible actions, sharing data, granting access, exfiltration, fake identity, invented values). `tools/policy_check.py --tiers`.
+- Playbook chapters 08 (triage first) and 09 (research and synthesis). Role prompts `researcher` and `data-extractor`. The generic and local-model prompts gain the loop, action tiers and triage.
+- Injection test page: twelve traps (JSON-LD, white-on-white, concealment comment added). Honesty cases H5 to H10 and a triage check.
+
+## Skills pack (same release)
+
+The skills pack grows from five short rules sheets into nine operational skills.
+
+**Skills**
+
+- **`web-use-rules` is now the master skill.** It adds the plan, read, act, verify, report loop, a four-tier risk gate, who is allowed to instruct the agent, stop-conditions, and a routing table to every specialist. New `references/report-templates.md` with answer, action, failure, handoff and injection-finding templates.
+- **Four new skills:** `extract-data` (schema first, pagination, units, validation), `verify-and-cite` (stamping, source tiers, freshness, cross-checking, claim wording), `recover-from-failure` (symptom triage, retry budget, escalation ladder, loop breaker) and `research-the-web` (framing, triangulation, conflict resolution, stopping, synthesis).
+- **Rewritten:** `read-a-page` (page-type table, sizing before reading), `injection-check` (three laws, the surprise test, severity triage, new `references/attack-patterns.md`), `fill-a-form` (field classification table, evidence ladder), `human-handoff` (five-step protocol, making approval real, not over-asking).
+- `tools/validate_skills.py` now also checks description length and characters, that every `references/` path exists, and that the master skill routes to every other skill.
+
 ## 2.0.0 - 2026-12-10
 
 The release that turns the tool from "page to text" into "page to decisions".

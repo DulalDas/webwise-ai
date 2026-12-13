@@ -1,6 +1,6 @@
 [project]
 name = "readable-web"
-version = "2.0.0"
+version = "2.1.0"
 description = "Turn any web page into a page card: clean Markdown plus metadata, tables, forms, an audited link list and hazard findings. Standard library only."
 readme = "README.md"
 requires-python = ">=3.9"

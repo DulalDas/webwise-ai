@@ -7,6 +7,8 @@ servers do. Tools:
     read_page(url, max_chars?)   clean Markdown for a page, with warnings
     page_card(url, budget?)      one JSON object: metadata, size, outline, tables,
                                  forms, audited links, hazards, text
+    page_triage(url)             a compact summary to read before the page: type, risk,
+                                 freshness, prices, forms, next steps
     page_tables(url)             the tables on a page, as JSON
     page_forms(url)              the forms on a page, as JSON
     page_outline(url)            the heading outline, as JSON
@@ -55,6 +57,13 @@ TOOLS = [
      "inputSchema": {"type": "object",
                      "properties": {"url": {"type": "string"},
                                     "budget": {"type": "integer"}},
+                     "required": ["url"]}},
+    {"name": "page_triage",
+     "description": "Triage a page before reading it: what kind of page it is, how "
+                    "risky it is to act on, how fresh it is, its prices, forms, and "
+                    "what to do next. Call this first, then read what you need.",
+     "inputSchema": {"type": "object",
+                     "properties": {"url": {"type": "string"}},
                      "required": ["url"]}},
     {"name": "page_forms",
      "description": "Describe the forms on a page as JSON: fields, labels, "
@@ -132,6 +141,9 @@ def call_tool(name, args):
         if budget:
             card["markdown"] = rw.smart_truncate(card["markdown"], budget)
         return text_result(json.dumps(card, ensure_ascii=False, indent=2))
+    if name == "page_triage":
+        card = rw.page_card(html, url, requested_url=args["url"], status=status)
+        return text_result(json.dumps(rw.triage(card), ensure_ascii=False, indent=2))
     if name == "page_forms":
         return text_result(json.dumps(rw.extract(html, url)["forms"],
                                       ensure_ascii=False, indent=2))

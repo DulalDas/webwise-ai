@@ -67,7 +67,7 @@ class McpTests(unittest.TestCase):
         r = self.client.call("tools/list")
         names = [t["name"] for t in r["result"]["tools"]]
         for n in ("read_page", "page_tables", "page_outline", "scan_page",
-                  "check_robots", "site_note"):
+                  "check_robots", "site_note", "page_triage"):
             self.assertIn(n, names)
 
     def test_read_page(self):

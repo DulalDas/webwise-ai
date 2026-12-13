@@ -26,6 +26,9 @@ PAGE (from <url>):
 Reply as JSON: {"answer": "...", "quote": "...", "found": true|false}
 ```
 
+## Let the tool do the judging
+Small models are weak at spotting traps and strong at following a clear field. Run `--triage` in your code, not in the prompt, and branch on `risk.action` yourself: refuse to continue on `pause_and_report`, route to a human on `hand_off_to_human`. Put `freshness.advice` and `prices` (with their qualifiers) into the prompt as facts, so the model never has to infer them.
+
 ## Pipeline
 ```
 python readable-web/readable_web.py https://example.com --max-chars 6000 > page.md
